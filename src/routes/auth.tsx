@@ -75,7 +75,7 @@ function AuthPage() {
 
   return (
     <main className="mx-auto grid min-h-[75vh] max-w-md place-items-center px-4 py-10">
-      <div className="w-full rounded-3xl glass p-7">
+      <div className="w-full rounded-3xl luxury-card p-7 shadow-glow">
         <h1 className="font-display text-3xl font-bold">{mode === "in" ? t("შესვლა") : t("რეგისტრაცია")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("ანგარიში საჭიროა ენობრივი გაცვლისთვის.")}</p>
         {sent ? (

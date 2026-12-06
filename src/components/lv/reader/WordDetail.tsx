@@ -37,44 +37,46 @@ export function WordDetail({ word, lang, preferred, context, aiAllowed }: { word
   };
 
   return (
-    <div className="rounded-2xl glass p-5">
+    <div className="rounded-3xl luxury-card p-6">
       <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>{LANG_NAME[lang]} → {LANG_NAME[target]}</span>
+        <span className="font-medium">{LANG_NAME[lang]} → {LANG_NAME[target]}</span>
         {r?.status === "ok" && (
           r.source === "dictionary" ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-verified/15 px-2 py-0.5 text-verified"><ShieldCheck className="h-3 w-3" /> {t("ლექსიკონი")}</span>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-verified/15 px-2.5 py-0.5 text-verified"><ShieldCheck className="h-3 w-3" /> {t("ლექსიკონი")}</span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-ai/15 px-2 py-0.5 text-ai"><Sparkles className="h-3 w-3" /> {t("AI თარგმანი")}</span>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-ai/15 px-2.5 py-0.5 text-ai"><Sparkles className="h-3 w-3" /> {t("AI თარგმანი")}</span>
           )
         )}
       </div>
-      <p dir="auto" className="font-read text-4xl">{word}</p>
+      <p dir="auto" className="font-read text-4xl font-semibold text-foreground">{word}</p>
       {!r || r.status === "loading" ? (
-        <p className="mt-3 animate-pulse text-muted-foreground">{t("ვთარგმნი…")}</p>
+        <p className="mt-3 animate-pulse text-sm text-muted-foreground">{t("ვთარგმნი…")}</p>
       ) : r.status === "ok" ? (
-        <div className="mt-3 space-y-2">
-          <p dir="auto" className="font-display text-2xl text-primary">{r.t}</p>
-          {r.ctx && <p className="text-sm"><span className="text-muted-foreground">{t("კონტექსტში:")} </span>{r.ctx}</p>}
-          <div className="flex flex-wrap gap-2 text-xs">
-            {r.pos && <span className="rounded-full bg-secondary px-2 py-0.5">{r.pos}</span>}
-            {r.lemma && <span dir="auto" className="rounded-full bg-secondary px-2 py-0.5">{t("ფუძე:")} {r.lemma}</span>}
-            {r.root && <span dir="auto" className="rounded-full bg-secondary px-2 py-0.5">{t("ძირი:")} {r.root}</span>}
+        <div className="mt-3 space-y-2.5">
+          <p dir="auto" className="font-display text-2xl font-semibold text-primary">{r.t}</p>
+          {r.ctx && <p className="text-sm text-foreground/90"><span className="text-muted-foreground">{t("კონტექსტში:")} </span>{r.ctx}</p>}
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            {r.pos && <span className="rounded-lg border border-border bg-secondary px-2.5 py-0.5 text-muted-foreground">{r.pos}</span>}
+            {r.lemma && <span dir="auto" className="rounded-lg border border-border bg-secondary px-2.5 py-0.5 text-muted-foreground">{t("ფუძე:")} <b className="text-foreground">{r.lemma}</b></span>}
+            {r.root && <span dir="auto" className="rounded-lg border border-border bg-secondary px-2.5 py-0.5 text-muted-foreground">{t("ძირი:")} <b className="text-foreground">{r.root}</b></span>}
           </div>
-          {r.note && <p dir="auto" className="text-sm text-muted-foreground">{r.note}</p>}
+          {r.note && <p dir="auto" className="text-sm leading-relaxed text-muted-foreground">{r.note}</p>}
         </div>
       ) : (
         <div className="mt-3 space-y-2">
-          <p className="text-muted-foreground">{t("თარგმანი მიუწვდომელია.")} {t(REASON[r.reason] ?? "")}</p>
+          <p className="text-sm text-muted-foreground">{t("თარგმანი მიუწვდომელია.")} {t(REASON[r.reason] ?? "")}</p>
           <Button size="sm" variant="outline" onClick={() => retry(word, lang, target, context, aiAllowed)}><RotateCw /> {t("ხელახლა")}</Button>
         </div>
       )}
       {prefixes.length > 0 && (
-        <div className="mt-4 border-t pt-3 text-sm">
-          <p className="mb-1 text-xs text-muted-foreground">{t("შესაძლო პრეფიქსები (ავტომატური ანალიზი, გადაუმოწმებელი)")}</p>
-          {prefixes.map((p) => <p key={p.prefix}><span className="font-read text-lg">{p.prefix}</span> — {t(p.meaning)}</p>)}
+        <div className="mt-5 border-t border-border pt-4 text-sm">
+          <p className="mb-1.5 text-xs text-subtle">{t("შესაძლო პრეფიქსები (ავტომატური ანალიზი, გადაუმოწმებელი)")}</p>
+          <div className="space-y-1">
+            {prefixes.map((p) => <p key={p.prefix}><span className="font-read text-lg text-primary">{p.prefix}</span> — <span className="text-muted-foreground">{t(p.meaning)}</span></p>)}
+          </div>
         </div>
       )}
-      <Button className="mt-4 w-full" variant={saved ? "secondary" : "default"} disabled={saved || r?.status !== "ok"} onClick={save}>
+      <Button className="mt-5 w-full rounded-xl" variant={saved ? "secondary" : "default"} disabled={saved || r?.status !== "ok"} onClick={save}>
         {saved ? <><BookmarkCheck /> {t("შენახულია")}</> : <><BookmarkPlus /> {t("შენახვა ლექსიკონში")}</>}
       </Button>
     </div>

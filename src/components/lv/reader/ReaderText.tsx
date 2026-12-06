@@ -81,8 +81,8 @@ const Word = memo(function Word({ index, text, lang, isActive, preferred, showTr
     <span
       data-word={index}
       className={cn(
-        "inline-grid max-w-full cursor-pointer grid-rows-[auto_auto] rounded-md px-1 align-bottom",
-        isActive ? "bg-primary/20 text-foreground ring-1 ring-primary" : "hover:bg-secondary",
+        "inline-grid max-w-full cursor-pointer grid-rows-[auto_auto] rounded-lg px-1 transition-colors duration-150 align-bottom",
+        isActive ? "bg-primary/18 text-foreground ring-1 ring-primary/70 shadow-[0_0_14px_-6px_oklch(0.843_0.094_84.6/0.4)]" : "hover:bg-secondary/75",
       )}
     >
       {lang ? (

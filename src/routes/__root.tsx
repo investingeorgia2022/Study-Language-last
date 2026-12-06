@@ -111,7 +111,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Frank+Ruhl+Libre:wght@400;600&family=Inter:wght@400;500;600&family=Noto+Sans+Georgian:wght@400;600&family=Noto+Serif+Georgian:wght@400;600&family=Noto+Sans+Hebrew:wght@400;600&family=Gveret+Levin&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Frank+Ruhl+Libre:wght@400;600&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;600&family=Noto+Serif+Georgian:wght@400;600&family=Noto+Sans+Hebrew:wght@400;600&family=Gveret+Levin&display=swap",
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
@@ -152,7 +152,7 @@ function RootComponent() {
       <LangProvider initial={uiLang}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SiteHeader />
-      <div className="pb-24 md:pb-0">
+      <div className="min-h-screen pb-24 md:pb-0 lg:ps-60">
         <Outlet />
       </div>
       <BottomNav />

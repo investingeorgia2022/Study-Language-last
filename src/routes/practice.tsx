@@ -53,10 +53,12 @@ function PracticePage() {
   const { tab } = Route.useSearch();
   const active = TABS.find((x) => x.id === tab) ?? TABS[0];
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="font-display text-4xl font-bold tracking-tight md:text-5xl">{t("პრაქტიკის")} <span className="text-gold">{t("ცენტრი")}</span></h1>
+    <main className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
+      <h1 className="font-display text-4xl font-bold tracking-tight md:text-5xl">
+        {t("პრაქტიკის")} <span className="text-gold">{t("ცენტრი")}</span>
+      </h1>
       <p className="mt-2 text-muted-foreground">{t("ივარჯიშე ებრაულში ყოველდღე: დააგროვე XP, შეინარჩუნე სერია და გახსენი ბეიჯები.")}</p>
-      <ClientOnly fallback={<div aria-busy="true" className="mt-6 h-44 rounded-3xl glass" />}>
+      <ClientOnly fallback={<div aria-busy="true" className="mt-6 h-44 rounded-3xl luxury-card" />}>
         <Hub tab={active.id} />
       </ClientOnly>
     </main>
@@ -92,17 +94,31 @@ function Hub({ tab }: { tab: TabId }) {
   const current = TABS.find((x) => x.id === tab) ?? TABS[0];
   return (
     <>
-      <div className="mt-6"><Hud pid={profile.id} gain={gain} /></div>
-      <nav aria-label={t("სავარჯიშოები")} className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-6">
+        <Hud pid={profile.id} gain={gain} />
+      </div>
+      <nav aria-label={t("სავარჯიშოები")} className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {TABS.map(({ id, label, text, icon: Icon }) => (
-          <Link key={id} to="/practice" search={{ tab: id }} resetScroll={false} aria-current={id === tab ? "page" : undefined} className={cn("press rounded-2xl p-3 text-start", id === tab ? "bg-gold text-primary-foreground shadow-glow" : "glass hover:border-primary")}>
+          <Link
+            key={id}
+            to="/practice"
+            search={{ tab: id }}
+            resetScroll={false}
+            aria-current={id === tab ? "page" : undefined}
+            className={cn(
+              "press rounded-2xl p-3.5 text-start transition-all",
+              id === tab
+                ? "bg-gold text-primary-foreground shadow-glow"
+                : "luxury-surface hover:border-primary/35",
+            )}
+          >
             <Icon className="h-5 w-5" />
-            <span className="mt-2 block text-sm font-semibold leading-tight">{t(label)}</span>
-            <span className={cn("block text-xs", id === tab ? "opacity-80" : "text-muted-foreground")}>{t(text)}</span>
+            <span className="mt-2.5 block text-sm font-semibold leading-tight">{t(label)}</span>
+            <span className={cn("mt-0.5 block text-xs", id === tab ? "opacity-85" : "text-muted-foreground")}>{t(text)}</span>
           </Link>
         ))}
       </nav>
-      <section aria-label={t(current.label)} className="mt-5 rounded-3xl glass p-5 md:p-7">
+      <section aria-label={t(current.label)} className="mt-5 rounded-3xl luxury-card p-5 md:p-7">
         <h2 className="mb-4 font-display text-2xl font-semibold">{t(current.label)}</h2>
         {tab === "quiz" && <Quiz deck={deck} onEarn={onEarn} />}
         {tab === "scramble" && <Scramble deck={deck} onEarn={onEarn} />}
@@ -112,17 +128,21 @@ function Hub({ tab }: { tab: TabId }) {
         {tab === "roots" && <Roots onEarn={onEarn} />}
       </section>
       {(tab === "quiz" || tab === "scramble" || tab === "pronounce") && (
-        <p className="mt-2 text-xs text-muted-foreground">{t("სავარჯიშოებში")} {deck.length} {t("სიტყვაა: ჩაშენებული სია და შენს ლექსიკონში შენახული ებრაული სიტყვები.")}</p>
+        <p className="mt-2.5 text-xs text-muted-foreground">
+          {t("სავარჯიშოებში")} {deck.length} {t("სიტყვაა: ჩაშენებული სია და შენს ლექსიკონში შენახული ებრაული სიტყვები.")}
+        </p>
       )}
       <section className="mt-8">
         <h2 className="font-display text-2xl font-semibold">{t("მეტი თავგადასავალი")}</h2>
         <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {MORE.map(({ to, label, text, icon: Icon }) => (
             <li key={to}>
-              <Link to={to} className="press block h-full rounded-2xl glass p-4 hover:border-primary">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-gold text-primary-foreground shadow-glow"><Icon className="h-5 w-5" /></span>
+              <Link to={to} className="press block h-full rounded-2xl luxury-card p-4 transition-colors hover:border-primary/35">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-gold text-primary-foreground shadow-glow">
+                  <Icon className="h-5 w-5" />
+                </span>
                 <span className="mt-3 block text-sm font-semibold leading-tight">{t(label)}</span>
-                <span className="block text-xs text-muted-foreground">{t(text)}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{t(text)}</span>
               </Link>
             </li>
           ))}

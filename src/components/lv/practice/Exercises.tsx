@@ -67,11 +67,11 @@ function NextBtn({ onClick }: { onClick: () => void }) {
 }
 function optionClass(picked: string | null, option: string, answer: string) {
   return cn(
-    "press rounded-2xl border px-4 py-3.5 text-center text-lg font-medium",
-    !picked && "glass hover:border-primary",
+    "press rounded-2xl border px-4 py-3.5 text-center text-lg font-medium transition-colors",
+    !picked && "luxury-surface hover:border-primary/50 hover:bg-secondary/80",
     picked && option === answer && "animate-pop border-verified bg-verified/15 text-verified",
     picked && option === picked && option !== answer && "animate-shake border-destructive bg-destructive/15 text-destructive",
-    picked && option !== answer && option !== picked && "glass opacity-50",
+    picked && option !== answer && option !== picked && "luxury-surface opacity-50",
   );
 }
 
@@ -82,9 +82,9 @@ export function Quiz({ deck, onEarn }: ExerciseProps) {
   const cards = useMemo(() => deck.map((c) => ({ word: c.pointed, meaning: c.meaning })), [deck]);
   return (
     <div>
-      <div className="mb-4 inline-flex rounded-full bg-secondary p-1 text-sm">
+      <div className="mb-4 inline-flex rounded-full border border-border/70 bg-background-alt/80 p-1 text-sm">
         {[false, true].map((r) => (
-          <button key={String(r)} type="button" aria-pressed={reverse === r} onClick={() => setReverse(r)} className={cn("rounded-full px-3 py-1.5 transition-colors", reverse === r ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
+          <button key={String(r)} type="button" aria-pressed={reverse === r} onClick={() => setReverse(r)} className={cn("rounded-full px-3.5 py-1.5 transition-colors", reverse === r ? "bg-gold text-primary-foreground shadow-glow" : "text-muted-foreground hover:text-foreground")}>
             {r ? t("ქართული → עברית") : t("עברית → ქართული")}
           </button>
         ))}
@@ -144,17 +144,17 @@ function ScrambleCard({ item, hit, next, onEarn }: Ctx & { onEarn: ExerciseProps
     <div>
       <p className="text-sm text-muted-foreground">{t("ააწყვე ებრაული სიტყვა ასოებისგან (მარჯვნიდან მარცხნივ):")}</p>
       <p className="mt-2 text-center text-2xl font-bold">{item.meaning}</p>
-      <div dir="rtl" data-testid="scramble-answer" className={cn("mt-5 flex min-h-16 flex-wrap items-center justify-center gap-2 rounded-2xl border border-dashed p-3", state === "ok" && "animate-pop border-verified bg-verified/10", state === "bad" && "animate-shake border-destructive bg-destructive/10")}>
+      <div dir="rtl" data-testid="scramble-answer" className={cn("mt-5 flex min-h-16 flex-wrap items-center justify-center gap-2 rounded-2xl border border-dashed border-border/80 bg-background-alt/60 p-3", state === "ok" && "animate-pop border-verified bg-verified/10", state === "bad" && "animate-shake border-destructive bg-destructive/10")}>
         {state === "shown"
           ? <span className="font-read text-4xl">{item.pointed}</span>
           : order.map((n, pos) => (
-            <button key={n} type="button" disabled={state !== "play"} aria-label={`${t("ამოღება")}: ${tiles[n]}`} onClick={() => setOrder(order.filter((_, p) => p !== pos))} className="press grid h-12 w-12 place-items-center rounded-xl bg-primary font-read text-3xl text-primary-foreground">{tiles[n]}</button>
+            <button key={n} type="button" disabled={state !== "play"} aria-label={`${t("ამოღება")}: ${tiles[n]}`} onClick={() => setOrder(order.filter((_, p) => p !== pos))} className="press grid h-12 w-12 place-items-center rounded-xl bg-gold font-read text-3xl text-primary-foreground shadow-glow">{tiles[n]}</button>
           ))}
         {state === "play" && order.length === 0 && <span className="text-sm text-muted-foreground">{t("დააჭირე ასოებს")}</span>}
       </div>
       <div dir="rtl" className="mt-4 flex flex-wrap justify-center gap-2">
         {tiles.map((ch, i) => (
-          <button key={i} type="button" data-testid="tile" data-letter={ch} disabled={order.includes(i) || state !== "play"} onClick={() => place(i)} className="press grid h-14 w-14 place-items-center rounded-2xl glass font-read text-4xl disabled:opacity-25">{ch}</button>
+          <button key={i} type="button" data-testid="tile" data-letter={ch} disabled={order.includes(i) || state !== "play"} onClick={() => place(i)} className="press grid h-14 w-14 place-items-center rounded-2xl luxury-surface font-read text-4xl hover:border-primary/40 disabled:opacity-25">{ch}</button>
         ))}
       </div>
       {state === "ok" && <Verdict ok>{t("სწორია! +15 XP —")} <span dir="rtl" className="font-read text-lg">{item.pointed}</span></Verdict>}

@@ -1,8 +1,12 @@
 import { useT, translate } from "@/lib/i18n";
 import { createFileRoute, Link, ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
-import { ArrowRight, AudioLines, BookOpenText, Brain, Eye, ShieldCheck, WifiOff } from "lucide-react";
+import { ArrowRight, AudioLines, BarChart3, BookOpen, BookOpenText, Brain, CheckCircle2, Clock, Dumbbell, Eye, Flame, Library, ShieldCheck, Trophy, UserRound, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { today, useActiveProfile } from "@/lib/profiles";
+import { dailyGoals, level, streak, useProgress } from "@/lib/progress";
+import { loadHistory, useSettings } from "@/lib/settings";
+import { useMyVocab } from "@/lib/vocab";
 
 const Hero3D = lazy(() => import("@/components/lv/Hero3D"));
 
@@ -29,62 +33,247 @@ const features = [
   { icon: BookOpenText, title: "עברית · ქართული · English", text: "RTL და LTR, ნიქუდი, შერეული ტექსტები — სწორად." },
 ];
 
+const TARGET_LABEL = { ka: "ქართული", en: "English", he: "עברית" } as const;
+
 function Index() {
   const t = useT();
   return (
     <main className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--accent)_25%,transparent),transparent_60%)]" />
-      <section className="relative mx-auto grid max-w-6xl items-center gap-6 px-4 pt-10 pb-16 md:grid-cols-2 md:pt-16">
-        <div className="relative z-10 min-w-0 text-center">
-          <p className="mx-auto mb-4 inline-flex max-w-full items-center justify-center gap-2 rounded-full glass px-3 py-1 text-xs text-muted-foreground">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-verified" /> <span>{t("עברית → ქართული · English → ქართული")}</span>
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--primary)_10%,transparent),transparent_58%)]" />
+      <section className="relative mx-auto grid max-w-6xl items-center gap-4 px-4 pt-4 pb-6 sm:gap-7 sm:px-6 sm:pt-8 sm:pb-10 md:grid-cols-2 md:gap-8 md:pt-14 md:pb-16">
+        <div className="relative z-10 min-w-0 text-center md:text-start">
+          <p className="mb-2.5 inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-secondary/70 px-3 py-1 text-[11px] font-medium text-muted-foreground sm:mb-4 sm:px-3.5 sm:py-1.5 sm:text-xs">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-verified" />
+            <span className="truncate">{t("עברית → ქართული · English → ქართული")}</span>
           </p>
-          <h1 className="font-display text-4xl font-extrabold leading-[1.15] tracking-normal sm:text-5xl md:text-6xl lg:text-7xl">
+          <h1 className="font-display text-[1.85rem] font-extrabold leading-[1.12] tracking-tight sm:text-5xl md:text-6xl">
             {t("კითხულობ —")} <span className="text-gold">{t("გესმის.")}</span>
           </h1>
-          <p className="mx-auto mt-5 max-w-md text-lg text-muted-foreground">
+          <p className="mx-auto mt-2.5 max-w-lg text-sm leading-relaxed text-muted-foreground sm:mt-4 sm:text-lg md:mx-0">
             {t("ჩასვი ებრაული, ინგლისური ან ქართული ტექსტი. LinguaVision თითოეული სიტყვის თარგმანს აჩვენებს მის ზემოთ, სანამ კითხულობ.")}
           </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
-            <Button asChild size="lg" className="w-full max-w-60 rounded-full bg-gold shadow-glow sm:w-auto">
-              <Link to="/read">{t("დაიწყე კითხვა")} <ArrowRight className="rtl:-scale-x-100" /></Link>
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:flex-row sm:justify-center sm:gap-3 md:justify-start">
+            <Button asChild size="lg" className="h-10 w-full rounded-xl bg-gold px-3 text-xs text-primary-foreground shadow-glow sm:h-11 sm:w-auto sm:px-6 sm:text-sm">
+              <Link to="/read" className="truncate">{t("დაიწყე კითხვა")} <ArrowRight className="shrink-0 rtl:-scale-x-100" /></Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="w-full max-w-60 rounded-full sm:w-auto">
-              <Link to="/vocabulary">{t("ჩემი ლექსიკონი")}</Link>
+            <Button asChild size="lg" variant="outline" className="h-10 w-full rounded-xl px-3 text-xs sm:h-11 sm:w-auto sm:px-6 sm:text-sm">
+              <Link to="/vocabulary" className="truncate">{t("ჩემი ლექსიკონი")}</Link>
             </Button>
           </div>
         </div>
-        <div className="relative h-[380px] md:h-[560px]">
-          <ClientOnly fallback={<div className="h-full w-full" />}>
-            <Suspense fallback={<div className="h-full w-full" />}>
+        <div className="relative h-[280px] min-[390px]:h-[310px] w-full min-w-0 sm:h-[400px] md:h-[480px]">
+          <ClientOnly fallback={<div className="h-full w-full rounded-3xl bg-card/30" />}>
+            <Suspense fallback={<div className="h-full w-full rounded-3xl bg-card/30" />}>
               <Hero3D />
             </Suspense>
           </ClientOnly>
         </div>
       </section>
 
-      <section className="relative mx-auto max-w-6xl px-4 pb-24">
-        <div className="mb-10 rounded-3xl glass p-6 md:p-10">
-          <p className="mb-6 text-sm text-muted-foreground">{t("ასე გამოიყურება:")}</p>
+      <section aria-label={t("სწავლის პანელი")} className="relative mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+        <ClientOnly fallback={<div aria-busy="true" className="h-64 rounded-3xl luxury-card opacity-60" />}>
+          <DashboardCommandCenter />
+        </ClientOnly>
+      </section>
+
+      <section className="relative mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+        <div className="mb-10 rounded-3xl luxury-card p-6 md:p-10">
+          <p className="mb-6 text-xs font-medium uppercase tracking-wider text-subtle">{t("ასე გამოიყურება:")}</p>
           <p dir="rtl" className="text-center font-read text-3xl leading-[2.6] md:text-4xl">
             בְּרֵאשִׁית{" "}
-            <span className="relative inline-block rounded-md bg-primary/20 px-1 ring-1 ring-primary">
+            <span className="relative inline-block rounded-lg bg-primary/18 px-1.5 ring-1 ring-primary/70">
               בָּרָא
-              <span dir="ltr" className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-primary px-2 py-0.5 font-sans text-sm font-semibold text-primary-foreground shadow-glow">{t("შექმნა")}</span>
+              <span dir="ltr" className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-primary px-2.5 py-0.5 font-sans text-sm font-semibold text-primary-foreground shadow-glow">{t("შექმნა")}</span>
             </span>{" "}
             אֱלֹהִים
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="group rounded-2xl glass p-6 transition-transform hover:-translate-y-1">
-              <Icon className="mb-4 h-6 w-6 text-primary" />
-              <h3 className="font-display text-xl font-semibold">{t(title)}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{t(text)}</p>
+            <div key={title} className="group rounded-2xl luxury-card p-6 transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-primary/35">
+              <div className="mb-4 grid h-10 w-10 place-items-center rounded-xl border border-border bg-secondary text-primary">
+                <Icon className="h-5 w-5" />
+              </div>
+              <h3 className="font-display text-lg font-semibold text-foreground">{t(title)}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t(text)}</p>
             </div>
           ))}
         </div>
       </section>
     </main>
+  );
+}
+
+function DashboardCommandCenter() {
+  const t = useT();
+  const profile = useActiveProfile();
+  const settings = useSettings();
+  const progress = useProgress(profile.id);
+  const vocab = useMyVocab(profile.id);
+  const history = loadHistory();
+
+  const days = streak(progress.days);
+  const lv = level(progress.xp);
+  const goals = dailyGoals(progress);
+  const minsToday = Math.floor((profile.stats[today()]?.seconds ?? 0) / 60);
+  const readPct = Math.min(100, Math.round((minsToday / Math.max(1, profile.dailyGoalMin)) * 100));
+  const overallPct = Math.round((readPct + goals.pct) / 2);
+  const completedActivities = Object.values(progress.days).reduce(
+    (sum, d) => sum + Object.values(d.acts).reduce((acc, n) => acc + (n ?? 0), 0),
+    0,
+  );
+  const knownCount = vocab.filter((v) => v.status === "known").length;
+
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (overallPct / 100) * circumference;
+
+  const quickActions = [
+    { to: "/read" as const, label: "კითხვა", icon: BookOpen },
+    { to: "/vocabulary" as const, label: "ლექსიკონი", icon: Library },
+    { to: "/practice" as const, label: "პრაქტიკა", icon: Dumbbell },
+    { to: "/family" as const, label: "სტატისტიკა", icon: BarChart3 },
+  ];
+
+  return (
+    <div className="space-y-5">
+      {/* Command Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl luxury-card px-5 py-4">
+        <div className="min-w-0">
+          <p className="text-xs font-medium uppercase tracking-wider text-subtle">{t("სწავლის პანელი")}</p>
+          <p className="mt-0.5 truncate font-display text-lg font-semibold text-foreground sm:text-xl">
+            {t("გამარჯობა")}, {t(profile.name)}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-muted-foreground">
+            <span>עברית / EN →</span>
+            <span className="text-primary font-semibold">{TARGET_LABEL[settings.target]}</span>
+          </span>
+          <Button asChild size="sm" variant="outline" className="rounded-xl">
+            <Link to="/family">
+              <UserRound className="h-3.5 w-3.5 text-primary" />
+              <span>{t("პროფილი")}</span>
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* Main Hero Progress + 4 Quick Stats */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="flex flex-col justify-between gap-5 rounded-3xl luxury-card p-6 shadow-glow sm:flex-row sm:items-center">
+          <div className="flex items-center gap-5">
+            <div className="relative grid h-24 w-24 shrink-0 place-items-center">
+              <svg className="h-24 w-24 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r={radius} fill="none" stroke="currentColor" strokeWidth="7" className="text-secondary" />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={radius}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={offset}
+                  className="text-primary transition-[stroke-dashoffset] duration-500"
+                />
+              </svg>
+              <span className="absolute font-display text-xl font-bold tabular-nums text-foreground">{overallPct}%</span>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wider text-subtle">{t("საერთო პროგრესი")}</p>
+              <div className="mt-1 flex items-center gap-2">
+                <Trophy className="h-4 w-4 shrink-0 text-primary" />
+                <span className="font-display text-2xl font-bold tabular-nums text-foreground">
+                  {t("დონე")} {lv}
+                </span>
+                <span className="text-xs tabular-nums text-muted-foreground">· {progress.xp} XP</span>
+              </div>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {t("დღის მიზანი")}: <b className="tabular-nums text-foreground">{minsToday}/{profile.dailyGoalMin} {t("წთ")}</b> ({readPct}%)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-row gap-3 sm:flex-col sm:items-end">
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 text-xs font-medium">
+              <Flame className="h-3.5 w-3.5 text-primary" />
+              <span className="tabular-nums text-foreground">{days} {t("დღე")}</span>
+            </div>
+            <div className="text-xs tabular-nums text-muted-foreground">
+              {t("პრაქტიკა")}: <b className="text-foreground">{goals.pct}%</b>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <StatCard icon={BookOpenText} label={t("ნასწავლი სიტყვები")} value={vocab.length} sub={knownCount > 0 ? `${knownCount} ${t("ვიცი")}` : undefined} />
+          <StatCard icon={Clock} label={t("დღევანდელი დრო")} value={`${minsToday} ${t("წთ")}`} sub={`${t("დღის მიზანი")}: ${profile.dailyGoalMin} ${t("წთ")}`} />
+          <StatCard icon={CheckCircle2} label={t("დასრულებული აქტივობები")} value={completedActivities} />
+          <StatCard icon={Flame} label={t("სერია")} value={`${days} ${t("დღე")}`} accent={days > 0} />
+        </div>
+      </div>
+
+      {/* Continue Learning + Quick Actions */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="flex flex-col justify-between gap-4 rounded-3xl luxury-card p-6 sm:flex-row sm:items-center">
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase tracking-wider text-primary">{t("კითხვის გაგრძელება")}</p>
+            {history?.text ? (
+              <>
+                <p dir="auto" className="mt-1.5 line-clamp-2 font-read text-lg text-foreground">
+                  {history.text}
+                </p>
+                <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                  {t("პოზიცია ტექსტში")}: #{history.position + 1}
+                </p>
+              </>
+            ) : (
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {t("ჩასვი ან აკრიფე ტექსტი, ან შემოიტანე PDF / EPUB / ტექსტური ფაილი.")}
+              </p>
+            )}
+          </div>
+          <Button asChild className="shrink-0 rounded-xl bg-gold text-primary-foreground shadow-glow">
+            <Link to="/read">
+              <BookOpen className="h-4 w-4" />
+              <span>{history?.text ? t("კითხვის გაგრძელება") : t("დაიწყე კითხვა")}</span>
+            </Link>
+          </Button>
+        </div>
+
+        <div className="rounded-3xl luxury-card p-5">
+          <p className="mb-3 text-xs font-medium uppercase tracking-wider text-subtle">{t("სწრაფი მოქმედებები")}</p>
+          <div className="grid grid-cols-2 gap-2.5">
+            {quickActions.map(({ to, label, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                className="press flex items-center gap-2.5 rounded-xl border border-border bg-secondary/70 px-3.5 py-2.5 text-sm font-medium text-foreground hover:border-primary/45 hover:bg-elevated"
+              >
+                <Icon className="h-4 w-4 shrink-0 text-primary" />
+                <span className="truncate">{t(label)}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ icon: Icon, label, value, sub, accent }: { icon: typeof Flame; label: string; value: string | number; sub?: string | undefined; accent?: boolean | undefined }) {
+  return (
+    <div className="flex flex-col justify-between rounded-2xl luxury-card p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-xs text-muted-foreground">{label}</span>
+        <Icon className={`h-4 w-4 shrink-0 ${accent ? "text-primary" : "text-subtle"}`} />
+      </div>
+      <div className="mt-2">
+        <p className="font-display text-2xl font-bold tabular-nums text-foreground">{value}</p>
+        {sub && <p className="mt-0.5 truncate text-[11px] text-subtle">{sub}</p>}
+      </div>
+    </div>
   );
 }

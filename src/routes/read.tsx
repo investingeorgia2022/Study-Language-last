@@ -83,41 +83,41 @@ function ReadPage() {
   if (text !== null) return <Reader key={text} text={text} startAt={startAt} onEdit={() => { setStartAt(0); setText(null); }} />;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10">
+    <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <h1 className="font-display text-4xl font-bold tracking-tight md:text-5xl">{t("რას")} <span className="text-gold">{t("წავიკითხავთ")}</span>?</h1>
       <p className="mt-2 text-muted-foreground">{t("ჩასვი ან აკრიფე ტექსტი, ან შემოიტანე PDF / EPUB / ტექსტური ფაილი.")}</p>
-      <div className="mt-6 rounded-3xl glass p-4">
+      <div className="mt-6 rounded-3xl luxury-card p-5 sm:p-6">
         <Textarea
           dir="auto"
           value={draft}
           onChange={(e) => { setDraft(e.target.value); if (e.target.value) setCleared(null); }}
           placeholder={t("ჩასვი ტექსტი აქ… · הדבק כאן טקסט… · Paste text here…")}
-          className="min-h-56 resize-y border-0 bg-transparent font-read text-xl focus-visible:ring-0"
+          className="min-h-56 resize-y rounded-2xl border border-border bg-background-alt/80 p-4 font-read text-xl focus-visible:ring-1"
         />
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {SAMPLES.map((s) => (
-            <Button key={s.label} size="sm" variant="secondary" className="rounded-full" onClick={() => { setDraft(s.text); setCleared(null); }}>{s.label}</Button>
+            <Button key={s.label} size="sm" variant="secondary" className="rounded-xl" onClick={() => { setDraft(s.text); setCleared(null); }}>{s.label}</Button>
           ))}
-          {draft && <Button size="sm" variant="ghost" className="rounded-full text-destructive" onClick={clearAll}><Trash2 /> {t("ტექსტის წაშლა")}</Button>}
-          {cleared !== null && !draft && <Button size="sm" variant="outline" className="rounded-full" onClick={() => undoClear(cleared)}><Undo2 /> {t("დაბრუნება")}</Button>}
+          {draft && <Button size="sm" variant="ghost" className="rounded-xl text-destructive" onClick={clearAll}><Trash2 /> {t("ტექსტის წაშლა")}</Button>}
+          {cleared !== null && !draft && <Button size="sm" variant="outline" className="rounded-xl" onClick={() => undoClear(cleared)}><Undo2 /> {t("დაბრუნება")}</Button>}
           <input ref={fileRef} type="file" accept=".pdf,.epub,.txt,.md,text/plain,application/pdf,application/epub+zip" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
-          <Button size="sm" variant="outline" className="rounded-full sm:ml-auto" disabled={importing} onClick={() => fileRef.current?.click()}>
+          <Button size="sm" variant="outline" className="rounded-xl sm:ms-auto" disabled={importing} onClick={() => fileRef.current?.click()}>
             {importing ? <Loader2 className="animate-spin" /> : <FileUp />} {t("ფაილის შემოტანა")}
           </Button>
         </div>
-        <div className="mt-4 border-t border-border/60 pt-3">
-          <p className="text-xs font-medium text-muted-foreground">{t("სტატიის შემოტანა ბმულიდან")}</p>
+        <div className="mt-5 border-t border-border pt-4">
+          <p className="text-xs font-medium uppercase tracking-wider text-subtle">{t("სტატიის შემოტანა ბმულიდან")}</p>
           <ArticleImport onImport={(got) => { setDraft(got); setCleared(null); setText(got); setStartAt(0); }} />
         </div>
       </div>
-      <Button size="lg" className="mt-6 w-full rounded-full bg-gold shadow-glow" disabled={!draft.trim()} onClick={() => setText(draft.trim())}>
+      <Button size="lg" className="mt-6 w-full rounded-xl bg-gold text-primary-foreground shadow-glow" disabled={!draft.trim()} onClick={() => setText(draft.trim())}>
         <BookOpen /> {t("კითხვის დაწყება")}
       </Button>
     </main>
   );
 }
 
-const TOOL_BTN = "h-7 w-7 sm:h-8 sm:w-8 shrink-0 rounded-[9px] border border-border/70 bg-background/40 hover:border-primary/50 [&_svg]:size-3.5 sm:[&_svg]:size-4";
+const TOOL_BTN = "h-8 w-8 shrink-0 rounded-xl border border-border bg-secondary/75 text-muted-foreground hover:border-primary/45 hover:text-foreground [&_svg]:size-3.5 sm:[&_svg]:size-4";
 
 const TRANSLATION_MODES: { value: TranslationMode; label: string; icon: typeof FileText }[] = [
   { value: "full", label: "მთლიანი ტექსტი", icon: FileText },
@@ -220,18 +220,24 @@ function Reader({ text, startAt, onEdit }: { text: string; startAt: number; onEd
   const fullView = settings.translationMode === "full";
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pt-3 pb-96 md:pb-64">
-      <div role="toolbar" aria-label={t("კითხვის პარამეტრები")} data-hidden={barHidden} onFocus={() => setBarHidden(false)} className="sticky top-12 z-30 -mx-1.5 mb-3 flex items-center gap-1 rounded-full border-primary/25 glass px-1.5 py-1 shadow-lg transition-[translate,opacity] duration-300 before:pointer-events-none before:absolute before:inset-x-10 before:-top-px before:h-px before:bg-linear-to-r before:from-transparent before:via-primary/80 before:to-transparent data-[hidden=true]:pointer-events-none data-[hidden=true]:-translate-y-[calc(100%+1rem)] data-[hidden=true]:opacity-0 sm:mx-0 sm:gap-2 sm:px-2 sm:py-1.5">
+    <main className="mx-auto max-w-6xl px-4 pt-3 pb-96 sm:px-6 md:pb-64">
+      <div
+        role="toolbar"
+        aria-label={t("კითხვის პარამეტრები")}
+        data-hidden={barHidden}
+        onFocus={() => setBarHidden(false)}
+        className="sticky top-14 z-30 -mx-1 mb-4 flex items-center gap-1.5 rounded-2xl border border-border bg-card/90 px-2 py-1.5 shadow-[0_14px_34px_-14px_rgb(0_0_0/0.65)] backdrop-blur-xl transition-[translate,opacity] duration-200 before:pointer-events-none before:absolute before:inset-x-10 before:-top-px before:h-px before:bg-linear-to-r before:from-transparent before:via-primary/70 before:to-transparent data-[hidden=true]:pointer-events-none data-[hidden=true]:-translate-y-[calc(100%+1rem)] data-[hidden=true]:opacity-0 sm:mx-0 sm:gap-2 sm:px-3 lg:top-3"
+      >
         <Button size="icon" variant="ghost" className={TOOL_BTN} aria-label={t("ტექსტის შეცვლა")} title={t("ტექსტის შეცვლა")} onClick={onEdit}><Pencil /></Button>
         <Button size="icon" variant="ghost" className={TOOL_BTN} aria-label={t("ტექსტის თავში")} title={t("ტექსტის თავში")} onClick={() => { e.stop(); window.scrollTo({ top: 0, behavior: "smooth" }); }}><ArrowUpToLine /></Button>
         {hasHebrew && <Button size="icon" variant="ghost" className={TOOL_BTN} aria-label={t("გაიმეორე ხმამაღლა")} title={t("გაიმეორე ხმამაღლა")} onClick={() => { e.pause(); sendToShadow(text); void navigate({ to: "/coach" }); }}><Ear /></Button>}
-        <div className="flex h-7 min-w-0 flex-1 items-center rounded-full border border-border/70 bg-background/40 px-0.5 sm:h-8 sm:gap-1 sm:px-1">
-          <Button size="icon" variant="ghost" className="h-6 w-5 shrink-0 rounded-full sm:h-7 sm:w-8 [&_svg]:size-3.5" aria-label={t("შრიფტის შემცირება")} onClick={() => setSettings({ fontSize: Math.max(16, settings.fontSize - 2) })}><Minus /></Button>
+        <div className="flex h-8 min-w-0 flex-1 items-center rounded-xl border border-border bg-secondary/60 px-1 sm:gap-1 sm:px-1.5">
+          <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0 rounded-lg sm:h-7 sm:w-7 [&_svg]:size-3.5" aria-label={t("შრიფტის შემცირება")} onClick={() => setSettings({ fontSize: Math.max(16, settings.fontSize - 2) })}><Minus /></Button>
           <Slider aria-label={t("ტექსტის ზომა")} min={16} max={48} step={2} value={[settings.fontSize]} onValueChange={(v) => setSettings({ fontSize: v[0] ?? 24 })} className="min-w-5 flex-1 [&_[role=slider]]:h-3.5 [&_[role=slider]]:w-3.5 [&_[role=slider]]:border-2 [&_[role=slider]]:border-primary" />
-          <Button size="icon" variant="ghost" className="h-6 w-5 shrink-0 rounded-full sm:h-7 sm:w-8 [&_svg]:size-3.5" aria-label={t("შრიფტის გაზრდა")} onClick={() => setSettings({ fontSize: Math.min(48, settings.fontSize + 2) })}><Plus /></Button>
+          <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0 rounded-lg sm:h-7 sm:w-7 [&_svg]:size-3.5" aria-label={t("შრიფტის გაზრდა")} onClick={() => setSettings({ fontSize: Math.min(48, settings.fontSize + 2) })}><Plus /></Button>
         </div>
-        <span className="w-4 shrink-0 text-center text-[11px] tabular-nums text-muted-foreground sm:w-5 sm:text-xs">{settings.fontSize}</span>
-        <span aria-hidden className="h-6 w-px shrink-0 bg-border" />
+        <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground">{settings.fontSize}</span>
+        <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
         <Button
           size="sm"
           variant={choiceMode ? "default" : "ghost"}
@@ -240,8 +246,8 @@ function Reader({ text, startAt, onEdit }: { text: string; startAt: number; onEd
           title={t("სწორი თარგმანის ტესტი")}
           onClick={() => setChoiceMode((v) => !v)}
           className={cn(
-            "h-7 shrink-0 gap-1 rounded-full px-1.5 text-[11px] sm:h-8 sm:px-2.5 sm:text-xs",
-            choiceMode ? "bg-gold text-primary-foreground shadow-glow" : "border border-border/70 bg-background/40 text-muted-foreground hover:text-foreground",
+            "h-8 shrink-0 gap-1.5 rounded-xl px-2 text-xs sm:px-3",
+            choiceMode ? "bg-gold text-primary-foreground shadow-glow" : "border border-border bg-secondary/60 text-muted-foreground hover:text-foreground",
           )}
         >
           <ListChecks className="h-3.5 w-3.5 shrink-0" />
@@ -255,8 +261,8 @@ function Reader({ text, startAt, onEdit }: { text: string; startAt: number; onEd
           icon={<ModeIcon className={cn("h-3.5 w-3.5 shrink-0", settings.translationMode !== "off" ? "text-primary" : "text-muted-foreground")} />}
           triggerContent={<div className="hidden truncate lg:block">{t(activeMode.label)}</div>}
           className={cn(
-            "h-7 shrink-0 gap-0.5 px-1.5 text-[11px] sm:h-8 sm:gap-1.5 sm:px-2.5 sm:text-xs",
-            settings.translationMode !== "off" ? "border-primary/50 bg-primary/10 text-foreground" : "border-border/70 bg-background/40 text-muted-foreground",
+            "h-8 shrink-0 gap-1 rounded-xl px-2 text-xs sm:gap-1.5 sm:px-3",
+            settings.translationMode !== "off" ? "border-primary/40 bg-primary/12 text-foreground" : "border-border bg-secondary/60 text-muted-foreground",
           )}
           options={TRANSLATION_MODES.map((m) => {
             const Icon = m.icon;
@@ -267,24 +273,24 @@ function Reader({ text, startAt, onEdit }: { text: string; startAt: number; onEd
           label={t("თარგმნის ენა")}
           value={settings.target}
           onChange={(v) => setSettings({ target: v })}
-          icon={<Languages className="h-3.5 w-3.5 shrink-0" />}
+          icon={<Languages className="h-3.5 w-3.5 shrink-0 text-primary" />}
           triggerContent={
             <div className="flex items-center">
               <span className="min-[400px]:hidden">{TARGET_SHORT[settings.target]}</span>
               <span className="hidden min-[400px]:inline">{settings.target === "ka" ? t("ქართული") : settings.target === "en" ? "English" : "עברית"}</span>
             </div>
           }
-          className="h-7 shrink-0 gap-0.5 border-primary/40 px-1.5 text-[11px] sm:h-8 sm:gap-1.5 sm:px-3 sm:text-xs"
+          className="h-8 shrink-0 gap-1 rounded-xl border-border px-2 text-xs sm:gap-1.5 sm:px-3"
           options={[{ value: "ka" as const, label: t("ქართული") }, { value: "en" as const, label: "English" }, { value: "he" as const, label: "עברית" }]}
         />
       </div>
 
       <ClientOnly><ReaderProgressBar /></ClientOnly>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <article className="min-w-0 rounded-3xl glass p-3 sm:p-6 md:p-10">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-8">
+        <article className="min-w-0 rounded-3xl luxury-card p-5 sm:p-8 md:p-11">
           {fullView && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                 <FileText className="h-3.5 w-3.5 shrink-0" />
                 {showOriginal ? t("ორიგინალი ტექსტი") : t("მთლიანი ტექსტის თარგმნა")}
@@ -292,7 +298,7 @@ function Reader({ text, startAt, onEdit }: { text: string; startAt: number; onEd
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 rounded-full border-primary/40 px-3 text-xs"
+                className="h-8 rounded-xl border-primary/40 px-3 text-xs"
                 onClick={() => setShowOriginal((v) => !v)}
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -307,13 +313,13 @@ function Reader({ text, startAt, onEdit }: { text: string; startAt: number; onEd
             <ReaderText paras={e.paras} active={e.active} fontSize={settings.fontSize} preferred={settings.target} translationMode={settings.translationMode} text={text} profileId={profile.id} aiAllowed={settings.aiConsent} choiceMode={choiceMode} onSelect={(index) => { e.pause(); e.goto(index); }} />
           )}
         </article>
-        <aside className="lg:sticky lg:top-28 lg:self-start">
+        <aside className="lg:sticky lg:top-18 lg:self-start">
           {active?.lang ? (
             <WordDetail word={active.text} lang={active.lang} preferred={settings.target} context={paraText} aiAllowed={settings.aiConsent} />
           ) : (
-            <p className="text-sm text-muted-foreground">{t("აირჩიე სიტყვა.")}</p>
+            <div className="rounded-2xl luxury-card p-5 text-sm text-muted-foreground">{t("აირჩიე სიტყვა.")}</div>
           )}
-          {!settings.aiConsent && <p className="mt-3 text-xs text-muted-foreground">{t("AI დამუშავება გამორთულია — მუშაობს მხოლოდ ჩაშენებული ლექსიკონი.")}</p>}
+          {!settings.aiConsent && <p className="mt-3 px-1 text-xs text-muted-foreground">{t("AI დამუშავება გამორთულია — მუშაობს მხოლოდ ჩაშენებული ლექსიკონი.")}</p>}
         </aside>
       </div>
       <ControlBar e={e} />
@@ -331,18 +337,18 @@ function ReaderProgressBar() {
   const readPct = Math.min(100, Math.round((minsToday / Math.max(1, profile.dailyGoalMin)) * 100));
 
   return (
-    <div data-testid="reader-progress" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl glass px-3 py-2 text-xs">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="inline-flex items-center gap-1 font-medium text-primary">
+    <div data-testid="reader-progress" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl luxury-card px-4 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center gap-4">
+        <span className="inline-flex items-center gap-1.5 font-medium text-primary">
           <Flame className="h-3.5 w-3.5 shrink-0" />
-          <span>{t("სერია")}: {days} {t("დღე")}</span>
+          <span className="tabular-nums">{t("სერია")}: {days} {t("დღე")}</span>
         </span>
         <span className="inline-flex items-center gap-1.5 text-muted-foreground">
           <Target className="h-3.5 w-3.5 shrink-0 text-verified" />
-          <span>{t("დღის მიზანი")}: <b className="text-foreground">{minsToday}/{profile.dailyGoalMin} {t("წთ")}</b> ({readPct}%)</span>
+          <span className="tabular-nums">{t("დღის მიზანი")}: <b className="text-foreground">{minsToday}/{profile.dailyGoalMin} {t("წთ")}</b> ({readPct}%)</span>
         </span>
       </div>
-      <Link to="/practice" className="text-muted-foreground transition-colors hover:text-primary">
+      <Link to="/practice" className="tabular-nums text-muted-foreground transition-colors hover:text-primary">
         {t("პრაქტიკა")}: <b className="text-foreground">{goals.pct}%</b> · {progress.xp} XP
       </Link>
     </div>

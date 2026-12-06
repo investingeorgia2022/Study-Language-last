@@ -49,29 +49,53 @@ function SettingsPage() {
     window.location.reload();
   };
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10">
+    <main className="mx-auto max-w-3xl px-4 py-8 lg:px-8">
       <h1 className="font-display text-4xl font-bold tracking-tight">{t("პარამეტრები")}</h1>
       <p className="mt-2 text-muted-foreground">{t("ყველა მონაცემი ამჟამად ინახება მხოლოდ ამ მოწყობილობაზე.")}</p>
-      <div className="mt-6 space-y-3">
-        {TOGGLES.map((o) => (
-          <label key={o.key} className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-2xl glass p-5">
-            <span className="min-w-0">
-              <span className="block font-semibold">{t(o.title)}</span>
-              <span className="mt-1 block text-sm text-muted-foreground">{t(o.text)}</span>
-            </span>
-            <Switch checked={s[o.key]} onCheckedChange={(v) => { const apply = () => { setSettings({ [o.key]: v }); if (o.key === "aiConsent") clearUnavailable(); }; if (o.key === "showTranslation") apply(); else guard(apply); }} />
-          </label>
-        ))}
-      </div>
-      <section className="mt-8">
-        <h2 className="font-display text-2xl font-semibold">{t("ფერები")}</h2>
+
+      <section className="mt-7">
+        <h2 className="mb-3 font-display text-xl font-semibold text-foreground">{t("კონფიდენციალურობა და AI")}</h2>
+        <div className="space-y-3">
+          {TOGGLES.map((o) => (
+            <label key={o.key} className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-2xl luxury-card p-5 transition-colors hover:border-primary/25">
+              <span className="min-w-0">
+                <span className="block font-semibold text-foreground">{t(o.title)}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{t(o.text)}</span>
+              </span>
+              <Switch
+                checked={s[o.key]}
+                onCheckedChange={(v) => {
+                  const apply = () => {
+                    setSettings({ [o.key]: v });
+                    if (o.key === "aiConsent") clearUnavailable();
+                  };
+                  if (o.key === "showTranslation") apply();
+                  else guard(apply);
+                }}
+              />
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-8 rounded-3xl luxury-card p-5 sm:p-6">
+        <h2 className="font-display text-xl font-semibold text-foreground">{t("გარეგნობა")}</h2>
+        <p className="mt-1 text-xs font-medium uppercase tracking-wider text-primary">{t("ფერები")}</p>
         <p className="mt-1 mb-4 text-sm text-muted-foreground">{t("აირჩიე აპის ფერთა პალიტრა. მუქი და ნათელი რეჟიმი ორივე მუშაობს.")}</p>
         <PalettePicker />
       </section>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Button variant="outline" onClick={exportData}><Download /> {t("მონაცემების ექსპორტი")}</Button>
-        <Button variant="destructive" onClick={() => guard(deleteAll)}><Trash2 /> {t("ყველაფრის წაშლა")}</Button>
-      </div>
+
+      <section className="mt-8 rounded-3xl luxury-card p-5 sm:p-6">
+        <h2 className="font-display text-xl font-semibold text-foreground">{t("მონაცემების მართვა")}</h2>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button variant="outline" className="rounded-xl" onClick={exportData}>
+            <Download /> {t("მონაცემების ექსპორტი")}
+          </Button>
+          <Button variant="destructive" className="rounded-xl" onClick={() => guard(deleteAll)}>
+            <Trash2 /> {t("ყველაფრის წაშლა")}
+          </Button>
+        </div>
+      </section>
       {dialog}
     </main>
   );

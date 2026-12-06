@@ -49,20 +49,20 @@ export function VoiceRecorder() {
   const cards = all ? deck : deck.slice(0, 8);
 
   return (
-    <section aria-label={t("მშობლის ხმა")} className="rounded-3xl glass p-5">
+    <section aria-label={t("მშობლის ხმა")} className="rounded-3xl luxury-card p-5 sm:p-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <h2 className="flex min-w-0 items-center gap-2 font-display text-xl font-semibold"><Mic className="h-5 w-5 shrink-0" /> <span className="truncate">{t("მშობლის ხმა")}</span></h2>
-        <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs tabular-nums" data-testid="voice-count">{keys.length} / {deck.length}</span>
+        <h2 className="flex min-w-0 items-center gap-2 font-display text-xl font-semibold"><Mic className="h-5 w-5 shrink-0 text-primary" /> <span className="truncate">{t("მშობლის ხმა")}</span></h2>
+        <span className="shrink-0 rounded-full border border-border bg-secondary px-3 py-1 text-xs tabular-nums" data-testid="voice-count">{keys.length} / {deck.length}</span>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{t("ჩაწერე სიტყვები შენი ხმით — სავარჯიშოებში ბავშვი შენს ხმას მოისმენს. ჩანაწერები მხოლოდ ამ მოწყობილობაზე ინახება.")}</p>
       {!supported ? <p className="mt-3 text-sm text-muted-foreground">{t("ამ ბრაუზერს ხმის ჩაწერა არ შეუძლია.")}</p> : (
         <>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
             {cards.map((c) => {
               const has = keys.includes(voiceKey(c.word));
               const live = recording === c.word;
               return (
-                <li key={c.word} data-recorded={has} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl bg-secondary px-3 py-2">
+                <li key={c.word} data-recorded={has} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border/70 bg-background-alt/75 px-3.5 py-2.5">
                   <span dir="rtl" lang="he" className="font-read text-2xl">{c.pointed}</span>
                   <span className="truncate text-sm text-muted-foreground">{c.meaning}</span>
                   <span className="flex shrink-0 gap-1">

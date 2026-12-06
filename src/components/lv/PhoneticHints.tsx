@@ -11,5 +11,5 @@ export function PhoneticHints({ text }: { text: string }) {
   const t = useT();
   const hints = HINTS.filter((h) => text.includes(h.letter) || (h.letter === "כ" && text.includes("ך")));
   if (hints.length === 0) return null;
-  return <ul className="mt-4 space-y-2 border-t pt-3 text-sm text-muted-foreground">{hints.map((h) => <li key={h.letter}><span dir="ltr" className="me-2 font-mono text-xs text-primary">{h.ipa}</span>{t(h.text)}</li>)}</ul>;
+  return <ul className="mt-4 space-y-2 border-t border-border/60 pt-3.5 text-sm text-muted-foreground">{hints.map((h) => <li key={h.letter}><span dir="ltr" className="me-2 font-mono text-xs text-primary">{h.ipa}</span>{t(h.text)}</li>)}</ul>;
 }

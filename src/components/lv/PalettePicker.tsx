@@ -6,7 +6,7 @@ import { applyPalette, currentPalette, type Palette } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const OPTIONS: { id: Palette; label: string; swatch: string[] }[] = [
-  { id: "slate", label: "გრაფიტი და ოქრო", swatch: ["#2a2e35", "#c9a45c", "#e9ebee"] },
+  { id: "slate", label: "გრაფიტი და ოქრო", swatch: ["#101115", "#E8C783", "#1B1C22"] },
   { id: "ocean", label: "ღრმა ოკეანე", swatch: ["#13233a", "#6fb3dc", "#e6eef5"] },
   { id: "emerald", label: "ზურმუხტი", swatch: ["#13261f", "#5fc39a", "#e5f1ec"] },
   { id: "mono", label: "მონოქრომი", swatch: ["#1f1f1f", "#e8e8e8", "#8a8a8a"] },

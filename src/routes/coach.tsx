@@ -81,10 +81,16 @@ function blobToBase64(blob: Blob): Promise<string> {
 function CoachPage() {
   const t = useT();
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="font-display text-4xl font-bold tracking-tight md:text-5xl">{t("ხმამაღლა")} <span className="text-gold">{t("კითხვის მწვრთნელი")}</span></h1>
-      <p className="mt-2 text-muted-foreground">{t("წაიკითხე წინადადება ხმამაღლა. მწვრთნელი გაჩვენებს, რომელი სიტყვა ვერ გაიგონა, და იმ სიტყვებს ლექსიკონში შეგანახვინებს.")}</p>
-      <ClientOnly fallback={<div aria-busy="true" className="mt-6 h-72 rounded-3xl glass" />}><Coach /></ClientOnly>
+    <main className="mx-auto max-w-4xl px-4 py-8 lg:px-8">
+      <h1 className="font-display text-4xl font-bold tracking-tight md:text-5xl">
+        {t("ხმამაღლა")} <span className="text-gold">{t("კითხვის მწვრთნელი")}</span>
+      </h1>
+      <p className="mt-2 text-muted-foreground">
+        {t("წაიკითხე წინადადება ხმამაღლა. მწვრთნელი გაჩვენებს, რომელი სიტყვა ვერ გაიგონა, და იმ სიტყვებს ლექსიკონში შეგანახვინებს.")}
+      </p>
+      <ClientOnly fallback={<div aria-busy="true" className="mt-6 h-72 rounded-3xl luxury-card" />}>
+        <Coach />
+      </ClientOnly>
     </main>
   );
 }
@@ -266,21 +272,21 @@ function Coach() {
 
   return (
     <>
-      {manual && <p role="status" className="mt-4 rounded-lg border p-4 text-sm text-muted-foreground">{t("ხმის ამოცნობა მიუწვდომელია — მოუსმინე, გაიმეორე და თავად მონიშნე რთული სიტყვები. ავტომატური შეფასება გამორთულია.")}</p>}
-      <section aria-label={t("წინადადება")} className="mt-6 rounded-3xl glass p-4 sm:p-5 md:p-7">
+      {manual && <p role="status" className="mt-4 rounded-2xl border border-border/70 bg-background-alt/75 p-4 text-sm text-muted-foreground">{t("ხმის ამოცნობა მიუწვდომელია — მოუსმინე, გაიმეორე და თავად მონიშნე რთული სიტყვები. ავტომატური შეფასება გამორთულია.")}</p>}
+      <section aria-label={t("წინადადება")} className="mt-6 rounded-3xl luxury-card p-5 md:p-7">
         {sentences.length === 0 ? <p className="text-muted-foreground">{t("ტექსტში ებრაული წინადადება ვერ მოიძებნა.")}</p> : (
           <>
-            <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-xs text-muted-foreground">
-              <span>{t("წინადადება")} {i + 1} / {sentences.length}</span>
+            <div className="mb-3.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-xs text-muted-foreground">
+              <span className="tabular-nums">{t("წინადადება")} {i + 1} / {sentences.length}</span>
               {canSpeak() && (
-                <Button size="icon" variant="ghost" className="rounded-full" aria-label={t("წინადადების მოსმენა")} onClick={() => speak(sentence, "he-IL", rate, voiceURI || undefined)}>
+                <Button size="icon" variant="outline" className="rounded-full" aria-label={t("წინადადების მოსმენა")} onClick={() => speak(sentence, "he-IL", rate, voiceURI || undefined)}>
                   <Volume2 />
                 </Button>
               )}
             </div>
 
             {canSpeak() && (
-              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-secondary/50 px-3 py-2 text-xs">
+              <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-border/70 bg-background-alt/75 px-3.5 py-2.5 text-xs">
                 <div className="flex min-w-[170px] flex-1 items-center gap-2">
                   <Gauge className="h-3.5 w-3.5 shrink-0 text-primary" />
                   <span className="shrink-0 text-muted-foreground">{t("სიჩქარე")}:</span>
@@ -308,20 +314,20 @@ function Coach() {
             )}
 
             <p dir="rtl" lang="he" data-testid="coach-sentence" className="flex flex-wrap gap-x-2 gap-y-1 font-read text-3xl leading-relaxed md:text-4xl">
-              {words.map((w, k) => <span key={k} data-heard={mark ? String(mark[k] === true) : undefined} className={cn("rounded-lg px-1 transition-colors", mark && (mark[k] ? "text-verified" : "bg-destructive/15 text-destructive underline decoration-wavy underline-offset-8"))}>{manual ? <Button variant="ghost" className="h-auto whitespace-normal p-1 font-read text-3xl" aria-pressed={hard.includes(normalizeWord(w))} onClick={() => setHard((h) => h.includes(normalizeWord(w)) ? h.filter((x) => x !== normalizeWord(w)) : [...h, normalizeWord(w)])}>{w}</Button> : w}</span>)}
+              {words.map((w, k) => <span key={k} data-heard={mark ? String(mark[k] === true) : undefined} className={cn("rounded-lg px-1.5 transition-colors", mark && (mark[k] ? "text-verified" : "bg-destructive/15 text-destructive underline decoration-wavy underline-offset-8"))}>{manual ? <Button variant="ghost" className="h-auto whitespace-normal p-1 font-read text-3xl" aria-pressed={hard.includes(normalizeWord(w))} onClick={() => setHard((h) => h.includes(normalizeWord(w)) ? h.filter((x) => x !== normalizeWord(w)) : [...h, normalizeWord(w)])}>{w}</Button> : w}</span>)}
             </p>
-            {mark && <p role="status" className="mt-4 text-sm">{t("გაგონილი სიტყვები")}: <b data-testid="coach-score">{heard} / {words.length}</b>{heard < words.length && <> — {t("მონიშნული სიტყვები კიდევ ერთხელ სცადე.")}</>}</p>}
+            {mark && <p role="status" className="mt-4 text-sm">{t("გაგონილი სიტყვები")}: <b className="tabular-nums" data-testid="coach-score">{heard} / {words.length}</b>{heard < words.length && <> — {t("მონიშნული სიტყვები კიდევ ერთხელ სცადე.")}</>}</p>}
             {mark && words.some((w, k) => !mark[k] && GUTTURAL.test(w)) && <p className="mt-2 text-sm text-muted-foreground">{t("მინიშნება: მონიშნულ სიტყვებში ხორხისმიერი ბგერებია (ח, ע, ה, א) — მოუსმინე კიდევ ერთხელ და მკაფიოდ წარმოთქვი.")}</p>}
             {error && <p role="alert" className="mt-4 text-sm text-destructive">{t(error)}</p>}
 
             <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
               <Button size="icon" variant="outline" className="rounded-full" aria-label={t("წინა წინადადება")} disabled={i === 0} onClick={() => { stop.current(); setListening(false); setAssessment(null); setI(i - 1); }}><ChevronRight className="rtl:rotate-180 ltr:rotate-180" /></Button>
-              <Button disabled={manual && !canSpeak()} className={cn("h-12 min-w-0 whitespace-normal rounded-full bg-gold", listening && "animate-pulse-ring")} onClick={manual ? () => speak(sentence, "he-IL", rate, voiceURI || undefined) : listen}>{manual ? <><Ear /> {t("მოუსმინე და გაიმეორე")}</> : listening ? <><Square /> {t("შეჩერება")}</> : shadow ? <><Ear /> {t("მოუსმინე და გაიმეორე")}</> : <><Mic /> {mark ? t("კიდევ ერთხელ") : t("დაიწყე კითხვა")}</>}</Button>
+              <Button disabled={manual && !canSpeak()} className={cn("h-12 min-w-0 whitespace-normal rounded-full bg-gold shadow-glow", listening && "animate-pulse-ring")} onClick={manual ? () => speak(sentence, "he-IL", rate, voiceURI || undefined) : listen}>{manual ? <><Ear /> {t("მოუსმინე და გაიმეორე")}</> : listening ? <><Square /> {t("შეჩერება")}</> : shadow ? <><Ear /> {t("მოუსმინე და გაიმეორე")}</> : <><Mic /> {mark ? t("კიდევ ერთხელ") : t("დაიწყე კითხვა")}</>}</Button>
               <Button size="icon" variant="outline" className="rounded-full" aria-label={t("შემდეგი წინადადება")} disabled={i >= sentences.length - 1} onClick={() => { stop.current(); setListening(false); setAssessment(null); setI(i + 1); }}><ChevronLeft className="rtl:rotate-180 ltr:rotate-180" /></Button>
             </div>
 
             {canRecordAudio && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
                 <Button
                   size="sm"
                   variant={recording ? "destructive" : "outline"}
@@ -341,7 +347,7 @@ function Coach() {
             )}
 
             {assessment && (
-              <div data-testid="ai-pronunciation-feedback" className="mt-4 space-y-2 rounded-2xl border border-primary/25 bg-primary/10 p-3.5 text-sm">
+              <div data-testid="ai-pronunciation-feedback" className="mt-4 space-y-2 rounded-2xl border border-primary/30 bg-primary/10 p-4 text-sm">
                 {assessment.transcript && (
                   <p>
                     <span className="text-xs font-medium text-muted-foreground">{t("გავიგონე:")} </span>
@@ -349,7 +355,7 @@ function Coach() {
                   </p>
                 )}
                 {assessment.tip && (
-                  <p dir="auto" className="text-foreground/95">
+                  <p dir="auto" className="leading-relaxed text-foreground/95">
                     <span className="me-1.5 inline-flex items-center gap-1 text-xs font-medium text-ai"><Sparkles className="h-3 w-3" /> {t("AI რჩევა:")}</span>
                     {assessment.tip}
                   </p>
@@ -368,17 +374,17 @@ function Coach() {
       </section>
 
       {hard.length > 0 && (
-        <section aria-label={t("სავარჯიშო სიტყვები")} className="animate-rise mt-4 rounded-3xl glass p-5">
+        <section aria-label={t("სავარჯიშო სიტყვები")} className="animate-rise mt-4 rounded-3xl luxury-card p-5 sm:p-6">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <h2 className="truncate font-display text-xl font-semibold">{t("სავარჯიშო სიტყვები")} ({hard.length})</h2>
-            <Button size="sm" className="rounded-full bg-gold" disabled={saving} onClick={() => void save()}><BookmarkPlus /> {t("ლექსიკონში")}</Button>
+            <Button size="sm" className="rounded-full bg-gold shadow-glow" disabled={saving} onClick={() => void save()}><BookmarkPlus /> {t("ლექსიკონში")}</Button>
           </div>
-          <ul dir="rtl" className="mt-3 flex flex-wrap gap-2">{hard.map((w) => <li key={w} lang="he" className="rounded-full bg-destructive/15 px-3 py-1 font-read text-xl text-destructive">{w}</li>)}</ul>
+          <ul dir="rtl" className="mt-3 flex flex-wrap gap-2">{hard.map((w) => <li key={w} lang="he" className="rounded-full border border-destructive/25 bg-destructive/15 px-3 py-1 font-read text-xl text-destructive">{w}</li>)}</ul>
           <p className="mt-3 text-xs text-muted-foreground">{t("შენახული სიტყვები პრაქტიკის ვიქტორინასა და გამოთქმის სავარჯიშოში გამოჩნდება.")}</p>
         </section>
       )}
 
-      <section className="mt-6 rounded-3xl glass p-5">
+      <section className="mt-6 rounded-3xl luxury-card p-5 sm:p-6">
         <h2 className="font-display text-xl font-semibold">{t("შენი ტექსტი")}</h2>
         <Textarea dir="rtl" lang="he" aria-label={t("ებრაული ტექსტი")} value={draft} onChange={(e) => setDraft(e.target.value)} rows={4} className="mt-3 font-read text-xl" />
         <div className="mt-3 flex flex-wrap gap-2">

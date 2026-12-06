@@ -16,8 +16,8 @@ export function ControlBar({ e }: { e: Engine }) {
   const { lang } = useUiLang();
   const position = e.total ? e.active + 1 : 0;
   return (
-    <div className="fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 px-3 pb-2 md:bottom-0 md:pb-3">
-      <div className="relative mx-auto max-w-3xl rounded-[1.75rem] glass px-2.5 pt-0.5 pb-1.5 shadow-glow sm:px-5">
+    <div className="fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 px-3 pb-2 md:bottom-0 md:pb-3 lg:ps-60">
+      <div className="relative mx-auto max-w-3xl rounded-[1.75rem] border border-border bg-card/95 px-2.5 pt-0.5 pb-2 shadow-[0_18px_42px_-12px_rgb(0_0_0/0.8)] backdrop-blur-xl sm:px-5">
         {/* Recessed pocket: the top edge dips around the play button. */}
         <div aria-hidden className="pointer-events-none absolute -top-px left-1/2 h-8 w-[52px] -translate-x-1/2 overflow-hidden">
           <div className="absolute top-[-21px] left-0 h-[52px] w-[52px] rounded-full border border-border bg-background shadow-[inset_0_-6px_12px_-4px_rgb(0_0_0/0.55)]" />
@@ -28,7 +28,7 @@ export function ControlBar({ e }: { e: Engine }) {
           title={e.playing ? t("პაუზა") : t("დაკვრა")}
           onClick={e.playing ? e.pause : e.play}
           className={cn(
-            "absolute -top-[15px] left-1/2 grid h-10 w-10 -translate-x-1/2 cursor-pointer place-items-center rounded-full bg-gold text-primary-foreground transition-[box-shadow,scale] duration-300 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+            "absolute -top-[15px] left-1/2 grid h-10 w-10 -translate-x-1/2 cursor-pointer place-items-center rounded-full bg-gold text-primary-foreground transition-[box-shadow,scale] duration-200 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
             "shadow-[0_6px_14px_-4px_rgb(0_0_0/0.6),inset_0_1px_1px_rgb(255_255_255/0.45),inset_0_-3px_6px_rgb(0_0_0/0.18)]",
             e.playing && "shadow-[0_0_22px_-2px_color-mix(in_oklab,var(--primary)_70%,transparent),inset_0_1px_1px_rgb(255_255_255/0.45),inset_0_-3px_6px_rgb(0_0_0/0.18)]",
           )}
