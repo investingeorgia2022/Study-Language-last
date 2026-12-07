@@ -1,15 +1,15 @@
 import { AdditiveBlending, BackSide, Color, FrontSide, ShaderMaterial, Vector3 } from "three";
 
 /**
- * Outer Fresnel atmospheric glow: crisp sapphire rim transitioning smoothly into
- * warm champagne-gold scatter on the sunlit limb.
+ * Outer Fresnel atmospheric halo: subtle sapphire Rayleigh scatter transitioning
+ * gently into warm champagne-gold light along the sunlit limb without washing out land detail.
  */
 export function createAtmosphereMaterial(lightDir = new Vector3(1, 0.5, 0.8).normalize()): ShaderMaterial {
   return new ShaderMaterial({
     uniforms: {
       uLightDir: { value: lightDir.clone() },
       uGoldColor: { value: new Color("#E8C783") },
-      uBlueColor: { value: new Color("#3A7AE0") },
+      uBlueColor: { value: new Color("#2E6BD4") },
       uTime: { value: 0 },
     },
     vertexShader: /* glsl */ `
@@ -32,12 +32,12 @@ export function createAtmosphereMaterial(lightDir = new Vector3(1, 0.5, 0.8).nor
       void main() {
         vec3 n = normalize(vWorldNormal);
         vec3 v = normalize(vViewDir);
-        float rim = pow(clamp(0.61 - dot(n, -v), 0.0, 1.0), 3.6);
+        float rim = pow(clamp(0.59 - dot(n, -v), 0.0, 1.0), 4.2);
         float sunBias = clamp(dot(n, normalize(uLightDir)) * 0.5 + 0.5, 0.0, 1.0);
-        vec3 tint = mix(uBlueColor, uGoldColor, smoothstep(0.32, 0.92, sunBias));
-        float dayFalloff = mix(0.45, 1.0, smoothstep(0.1, 0.78, sunBias));
-        float breathe = 0.96 + 0.04 * sin(uTime * 0.9);
-        gl_FragColor = vec4(tint * 1.08, rim * 0.62 * dayFalloff * breathe);
+        vec3 tint = mix(uBlueColor, uGoldColor, smoothstep(0.42, 0.94, sunBias));
+        float dayFalloff = mix(0.20, 1.0, smoothstep(0.16, 0.80, sunBias));
+        float breathe = 0.97 + 0.03 * sin(uTime * 0.85);
+        gl_FragColor = vec4(tint, rim * 0.44 * dayFalloff * breathe);
       }
     `,
     side: BackSide,
@@ -48,7 +48,7 @@ export function createAtmosphereMaterial(lightDir = new Vector3(1, 0.5, 0.8).nor
 }
 
 /**
- * Subtle inner atmospheric veil hugging the Earth's horizon edge for soft 3D depth.
+ * Delicate inner atmospheric veil hugging the Earth's horizon edge for 3D limb depth.
  */
 export function createInnerRimMaterial(lightDir = new Vector3(1, 0.5, 0.8).normalize()): ShaderMaterial {
   return new ShaderMaterial({
@@ -76,16 +76,96 @@ export function createInnerRimMaterial(lightDir = new Vector3(1, 0.5, 0.8).norma
       void main() {
         vec3 n = normalize(vWorldNormal);
         vec3 v = normalize(vViewDir);
-        float fresnel = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.2);
+        float fresnel = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.6);
         float sun = clamp(dot(n, normalize(uLightDir)) * 0.5 + 0.5, 0.0, 1.0);
-        vec3 col = mix(uBlueColor, uGoldColor, smoothstep(0.38, 0.92, sun));
-        float terminator = mix(0.28, 1.0, smoothstep(0.15, 0.82, sun));
-        gl_FragColor = vec4(col, fresnel * 0.30 * terminator);
+        vec3 col = mix(uBlueColor, uGoldColor, smoothstep(0.44, 0.92, sun));
+        float terminator = mix(0.14, 1.0, smoothstep(0.18, 0.84, sun));
+        gl_FragColor = vec4(col, fresnel * 0.22 * terminator);
       }
     `,
     side: FrontSide,
     blending: AdditiveBlending,
     transparent: true,
+    depthWrite: false,
+  });
+}
+
+/**
+ * Depth-aware orbital ring shader: front-facing arcs remain clean and luminous
+ * while rear-facing segments recede into subtle 8% atmospheric depth behind Earth.
+ */
+export function createDepthOrbitMaterial(colorHex: string, opacity: number, radius: number): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: {
+      uColor: { value: new Color(colorHex) },
+      uOpacity: { value: opacity },
+      uRadius: { value: radius },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPos = worldPos.xyz;
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      uniform float uRadius;
+      varying vec3 vWorldPos;
+      void main() {
+        vec3 camDir = normalize(cameraPosition);
+        float depthProj = dot(vWorldPos, camDir);
+        float frontFactor = smoothstep(-uRadius * 0.72, uRadius * 0.62, depthProj);
+        float alpha = uOpacity * mix(0.08, 1.0, frontFactor);
+        vec3 col = mix(uColor * 0.62, uColor * 1.05, frontFactor);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    blending: AdditiveBlending,
+    transparent: true,
+    depthTest: true,
+    depthWrite: false,
+  });
+}
+
+/**
+ * Depth-aware great-circle bridge material so the Georgia <-> Israel arc tapers
+ * smoothly into both surface anchors and dims naturally if rotated to the limb/rear.
+ */
+export function createArcBridgeMaterial(colorHex = "#F5DFAD", opacity = 0.52): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: {
+      uColor: { value: new Color(colorHex) },
+      uOpacity: { value: opacity },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      void main() {
+        vUv = uv;
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPos = worldPos.xyz;
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      void main() {
+        vec3 camDir = normalize(cameraPosition);
+        float facing = smoothstep(-0.25, 0.75, dot(normalize(vWorldPos), camDir));
+        float endsFade = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
+        float crown = 0.78 + 0.22 * sin(vUv.x * 3.14159265);
+        gl_FragColor = vec4(uColor * crown, uOpacity * endsFade * facing);
+      }
+    `,
+    blending: AdditiveBlending,
+    transparent: true,
+    depthTest: true,
     depthWrite: false,
   });
 }
@@ -112,7 +192,7 @@ export function createStarfieldMaterial(pixelRatio: number): ShaderMaterial {
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         vTwinkle = 0.45 + 0.55 * (0.5 + 0.5 * sin(uTime * aSpeed + aPhase));
         vColor = aColor;
-        gl_PointSize = clamp(aSize * uPixelRatio * (8.5 / max(2.0, -mvPosition.z)), 1.2, 5.2);
+        gl_PointSize = clamp(aSize * uPixelRatio * (8.5 / max(2.0, -mvPosition.z)), 1.2, 5.0);
         gl_Position = projectionMatrix * mvPosition;
       }
     `,
@@ -124,7 +204,7 @@ export function createStarfieldMaterial(pixelRatio: number): ShaderMaterial {
         float d = length(c) * 2.0;
         if (d > 1.0) discard;
         float core = exp(-d * d * 5.8);
-        gl_FragColor = vec4(vColor, core * vTwinkle * 0.62);
+        gl_FragColor = vec4(vColor, core * vTwinkle * 0.56);
       }
     `,
     blending: AdditiveBlending,

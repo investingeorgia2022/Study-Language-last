@@ -10,3 +10,16 @@ export function takeShadow(): boolean { const s = shadow; shadow = false; return
 let scene: string | null = null;
 export function sendScene(text: string) { scene = text; }
 export function takeScene(): string | null { const s = scene; scene = null; return s; }
+// Scan / Read / Library -> Life-to-Lesson workflow.
+export type LifeLessonDraft = {
+  text: string;
+  sourceType: "photo" | "pdf" | "document" | "text" | "audio";
+  title?: string;
+  languages?: string[];
+  paragraphs?: { text: string; confidence?: number }[];
+  previews?: string[];
+};
+let lifeDraft: LifeLessonDraft | null = null;
+export function sendToLifeLesson(draft: LifeLessonDraft) { lifeDraft = draft; }
+export function takeLifeLessonDraft(): LifeLessonDraft | null { const d = lifeDraft; lifeDraft = null; return d; }
+

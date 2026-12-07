@@ -10,6 +10,7 @@ import { ocrImages } from "@/lib/ai.functions";
 import { useUiLang, useT } from "@/lib/i18n";
 import { imageFileToDataUrl } from "@/lib/images";
 import { MISSIONS, MISSION_XP } from "@/lib/missions";
+import { recordLearningEvent } from "@/lib/intelligence";
 import { useActiveProfile } from "@/lib/profiles";
 import { completeMission, earn, missionDone, useProgress } from "@/lib/progress";
 import { hebrewWords, lookup, saveWords } from "@/lib/save-words";
@@ -72,7 +73,23 @@ function Missions() {
       if (words.length === 0) { setError(t("ფოტოზე ებრაული სიტყვა ვერ ვიპოვე. სცადე უფრო ახლოს და მკაფიოდ.")); return; }
       const first = !missionDone(progress, active);
       const saved = await saveWords(words, text);
-      if (first) { completeMission(profile.id, active); earn(profile.id, "mission", MISSION_XP); toast.success(t("მისია შესრულდა! +{n} XP", { n: MISSION_XP })); }
+      if (first) {
+        completeMission(profile.id, active);
+        earn(profile.id, "mission", MISSION_XP);
+        recordLearningEvent({
+          profileId: profile.id,
+          targetLang: "he",
+          skill: "vocabulary",
+          eventKind: "completion",
+          source: "missions",
+          score: null,
+          passed: null,
+          itemId: `mission:${active}`,
+          conditions: { aiAssisted: true },
+          summary: active,
+        });
+        toast.success(t("მისია შესრულდა! +{n} XP", { n: MISSION_XP }));
+      }
       setFound({ mission: active, words, added: saved.added, unavailable: saved.unavailable });
     } catch {
       setError(t("ფაილის დამუშავება ვერ მოხერხდა."));

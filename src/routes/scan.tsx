@@ -93,7 +93,7 @@ function ScanPage() {
           {busy && <p className="mt-6 flex items-center gap-2 text-muted-foreground"><Loader2 className="animate-spin" /> {t("ტექსტს ვცნობ…")}</p>}
           {note && <p className="mt-3 text-sm text-muted-foreground">{note}</p>}
           {error && <p role="alert" className="mt-6 text-destructive">{error}</p>}
-          {result && <div className="mt-6"><OcrReview result={result} /></div>}
+          {result && <div className="mt-6"><OcrReview result={result} previews={previews} /></div>}
         </>
       )}
     </main>

@@ -330,6 +330,450 @@ export type Database = {
         }
         Relationships: []
       }
+      life_sources: {
+        Row: {
+          id: string
+          owner_id: string
+          profile_id: string
+          title: string
+          source_type: string
+          source_lang: string
+          lang_confidence: number
+          target_lang: string
+          raw_text: string
+          corrected_text: string
+          uncertain_spans: Json
+          extraction_version: number
+          extraction_status: string
+          storage_path: string | null
+          retention_policy: string
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          owner_id: string
+          profile_id?: string
+          title: string
+          source_type: string
+          source_lang: string
+          lang_confidence?: number
+          target_lang: string
+          raw_text: string
+          corrected_text: string
+          uncertain_spans?: Json
+          extraction_version?: number
+          extraction_status?: string
+          storage_path?: string | null
+          retention_policy?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          profile_id?: string
+          title?: string
+          source_type?: string
+          source_lang?: string
+          lang_confidence?: number
+          target_lang?: string
+          raw_text?: string
+          corrected_text?: string
+          uncertain_spans?: Json
+          extraction_version?: number
+          extraction_status?: string
+          storage_path?: string | null
+          retention_policy?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      life_lessons: {
+        Row: {
+          id: string
+          source_id: string
+          owner_id: string
+          target_lang: string
+          level: string
+          length_pref: string
+          emphasis: string
+          idempotency_key: string
+          context_summary: string
+          lesson_payload: Json
+          adapted_text: string | null
+          status: string
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          source_id: string
+          owner_id: string
+          target_lang: string
+          level: string
+          length_pref?: string
+          emphasis?: string
+          idempotency_key: string
+          context_summary?: string
+          lesson_payload: Json
+          adapted_text?: string | null
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          source_id?: string
+          owner_id?: string
+          target_lang?: string
+          level?: string
+          length_pref?: string
+          emphasis?: string
+          idempotency_key?: string
+          context_summary?: string
+          lesson_payload?: Json
+          adapted_text?: string | null
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "life_lessons_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "life_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      life_lesson_links: {
+        Row: {
+          id: string
+          lesson_id: string
+          owner_id: string
+          vocab_key: string
+          activity_type: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          lesson_id: string
+          owner_id: string
+          vocab_key: string
+          activity_type?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          lesson_id?: string
+          owner_id?: string
+          vocab_key?: string
+          activity_type?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "life_lesson_links_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "life_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      life_lesson_events: {
+        Row: {
+          id: string
+          lesson_id: string
+          owner_id: string
+          event_type: string
+          section_key: string | null
+          payload: Json
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          lesson_id: string
+          owner_id: string
+          event_type: string
+          section_key?: string | null
+          payload?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          lesson_id?: string
+          owner_id?: string
+          event_type?: string
+          section_key?: string | null
+          payload?: Json
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "life_lesson_events_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "life_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learning_events: {
+        Row: {
+          id: string
+          owner_id: string
+          profile_id: string
+          client_event_id: string
+          target_lang: string
+          skill: string
+          event_kind: string
+          source: string
+          score: number | null
+          passed: boolean | null
+          item_id: string | null
+          conditions: Json
+          summary: string | null
+          occurred_at: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          owner_id: string
+          profile_id?: string
+          client_event_id: string
+          target_lang: string
+          skill: string
+          event_kind: string
+          source: string
+          score?: number | null
+          passed?: boolean | null
+          item_id?: string | null
+          conditions?: Json
+          summary?: string | null
+          occurred_at?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          profile_id?: string
+          client_event_id?: string
+          target_lang?: string
+          skill?: string
+          event_kind?: string
+          source?: string
+          score?: number | null
+          passed?: boolean | null
+          item_id?: string | null
+          conditions?: Json
+          summary?: string | null
+          occurred_at?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      learner_intelligence_profiles: {
+        Row: {
+          id: string
+          owner_id: string
+          profile_id: string
+          self_reported_level: string
+          self_reported_updated_at: string | null
+          learning_goal: string
+          available_minutes: number
+          focus_skills: string[]
+          dismissed_recs: string[]
+          snoozed_recs: Json
+          accessibility_prefs: Json
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          owner_id: string
+          profile_id?: string
+          self_reported_level?: string
+          self_reported_updated_at?: string | null
+          learning_goal?: string
+          available_minutes?: number
+          focus_skills?: string[]
+          dismissed_recs?: string[]
+          snoozed_recs?: Json
+          accessibility_prefs?: Json
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          profile_id?: string
+          self_reported_level?: string
+          self_reported_updated_at?: string | null
+          learning_goal?: string
+          available_minutes?: number
+          focus_skills?: string[]
+          dismissed_recs?: string[]
+          snoozed_recs?: Json
+          accessibility_prefs?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tutor_memories: {
+        Row: {
+          id: string
+          owner_id: string
+          profile_id: string
+          client_memory_id: string
+          category: string
+          origin: string
+          content: string
+          reason: string
+          target_lang: string
+          paused: boolean
+          expires_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          owner_id: string
+          profile_id?: string
+          client_memory_id: string
+          category: string
+          origin: string
+          content: string
+          reason: string
+          target_lang: string
+          paused?: boolean
+          expires_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          profile_id?: string
+          client_memory_id?: string
+          category?: string
+          origin?: string
+          content?: string
+          reason?: string
+          target_lang?: string
+          paused?: boolean
+          expires_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tutor_sessions: {
+        Row: {
+          id: string
+          owner_id: string
+          profile_id: string
+          client_session_id: string
+          target_lang: string
+          native_lang: string
+          level: string
+          mode: string
+          topic: string
+          goal: string
+          correction_pref: string
+          status: string
+          messages: Json
+          summary_payload: Json | null
+          summary_idempotency_key: string | null
+          started_at: string
+          ended_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          owner_id: string
+          profile_id?: string
+          client_session_id: string
+          target_lang: string
+          native_lang: string
+          level: string
+          mode: string
+          topic?: string
+          goal?: string
+          correction_pref?: string
+          status?: string
+          messages?: Json
+          summary_payload?: Json | null
+          summary_idempotency_key?: string | null
+          started_at?: string
+          ended_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          profile_id?: string
+          client_session_id?: string
+          target_lang?: string
+          native_lang?: string
+          level?: string
+          mode?: string
+          topic?: string
+          goal?: string
+          correction_pref?: string
+          status?: string
+          messages?: Json
+          summary_payload?: Json | null
+          summary_idempotency_key?: string | null
+          started_at?: string
+          ended_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tutor_feedback: {
+        Row: {
+          id: string
+          owner_id: string
+          profile_id: string
+          session_id: string
+          message_id: string
+          reason: string
+          details: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          owner_id: string
+          profile_id?: string
+          session_id: string
+          message_id: string
+          reason: string
+          details?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          profile_id?: string
+          session_id?: string
+          message_id?: string
+          reason?: string
+          details?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

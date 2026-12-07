@@ -3,7 +3,7 @@ import { ArticleImport } from "@/components/lv/ArticleImport";
 import { useT, translate } from "@/lib/i18n";
 import { ClientOnly, createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpToLine, BookOpen, Captions, Ear, Eye, EyeOff, FileText, FileUp, Flame, Focus, Languages, ListChecks, Loader2, Minus, Pencil, Plus, Target, Trash2, Undo2 } from "lucide-react";
+import { ArrowUpToLine, BookOpen, Captions, Ear, Eye, EyeOff, FileText, FileUp, Flame, Focus, Languages, ListChecks, Loader2, Minus, Pencil, Plus, Sparkles, Target, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,9 +19,11 @@ import { targetFor } from "@/components/lv/reader/targets";
 import { extractText } from "@/lib/import-file";
 import { loadHistory, saveHistory, setSettings, useSettings, type TranslationMode } from "@/lib/settings";
 import { request, whenReady } from "@/lib/translation-service";
-import { sendToShadow, takePendingText } from "@/lib/handoff";
+import { sendToLifeLesson, sendToShadow, takePendingText } from "@/lib/handoff";
+import { recordLearningEvent } from "@/lib/intelligence";
 import { bump, today, useActiveProfile } from "@/lib/profiles";
 import { dailyGoals, earn, streak, useProgress } from "@/lib/progress";
+import { detectLang } from "@/lib/text";
 
 export const Route = createFileRoute("/read")({
   head: ({ match }) => ({
@@ -39,6 +41,7 @@ export const Route = createFileRoute("/read")({
 
 function ReadPage() {
   const t = useT();
+  const navigate = useNavigate();
   const [draft, setDraft] = useState("");
   const [text, setText] = useState<string | null>(null);
   const [startAt, setStartAt] = useState(0);
@@ -110,9 +113,14 @@ function ReadPage() {
           <ArticleImport onImport={(got) => { setDraft(got); setCleared(null); setText(got); setStartAt(0); }} />
         </div>
       </div>
-      <Button size="lg" className="mt-6 w-full rounded-xl bg-gold text-primary-foreground shadow-glow" disabled={!draft.trim()} onClick={() => setText(draft.trim())}>
-        <BookOpen /> {t("კითხვის დაწყება")}
-      </Button>
+      <div className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <Button size="lg" className="w-full rounded-xl bg-gold text-primary-foreground shadow-glow" disabled={!draft.trim()} onClick={() => setText(draft.trim())}>
+          <BookOpen /> {t("კითხვის დაწყება")}
+        </Button>
+        <Button size="lg" variant="outline" className="rounded-xl" disabled={!draft.trim()} onClick={() => { sendToLifeLesson({ text: draft.trim(), sourceType: "text" }); void navigate({ to: "/lesson" }); }}>
+          <Sparkles /> {t("გაკვეთილად ქცევა")}
+        </Button>
+      </div>
     </main>
   );
 }
@@ -184,10 +192,23 @@ function Reader({ text, startAt, onEdit }: { text: string; startAt: number; onEd
       if (document.visibilityState !== "visible") return;
       bump("seconds", 15);
       ticks += 1;
-      if (ticks % 4 === 0) earn(profile.id, "read", 5);
+      if (ticks % 4 === 0) {
+        earn(profile.id, "read", 5);
+        recordLearningEvent({
+          profileId: profile.id,
+          targetLang: detectLang(text) ?? "he",
+          skill: "reading",
+          eventKind: "exposure",
+          source: "reader",
+          score: null,
+          passed: null,
+          conditions: { mode: "reading", durationMs: 60_000, aiAssisted: settingsRef.current.aiConsent },
+          summary: `${text.slice(0, 40)}`,
+        });
+      }
     }, 15000);
     return () => window.clearInterval(id);
-  }, [profile.id]);
+  }, [profile.id, text]);
 
   // Keyboard shortcuts.
   useEffect(() => {
@@ -231,6 +252,7 @@ function Reader({ text, startAt, onEdit }: { text: string; startAt: number; onEd
         <Button size="icon" variant="ghost" className={TOOL_BTN} aria-label={t("ტექსტის შეცვლა")} title={t("ტექსტის შეცვლა")} onClick={onEdit}><Pencil /></Button>
         <Button size="icon" variant="ghost" className={TOOL_BTN} aria-label={t("ტექსტის თავში")} title={t("ტექსტის თავში")} onClick={() => { e.stop(); window.scrollTo({ top: 0, behavior: "smooth" }); }}><ArrowUpToLine /></Button>
         {hasHebrew && <Button size="icon" variant="ghost" className={TOOL_BTN} aria-label={t("გაიმეორე ხმამაღლა")} title={t("გაიმეორე ხმამაღლა")} onClick={() => { e.pause(); sendToShadow(text); void navigate({ to: "/coach" }); }}><Ear /></Button>}
+        <Button size="icon" variant="ghost" className={TOOL_BTN} aria-label={t("გაკვეთილად ქცევა")} title={t("გაკვეთილად ქცევა")} onClick={() => { e.pause(); sendToLifeLesson({ text, sourceType: "text" }); void navigate({ to: "/lesson" }); }}><Sparkles /></Button>
         <div className="flex h-8 min-w-0 flex-1 items-center rounded-xl border border-border bg-secondary/60 px-1 sm:gap-1 sm:px-1.5">
           <Button size="icon" variant="ghost" className="h-6 w-6 shrink-0 rounded-lg sm:h-7 sm:w-7 [&_svg]:size-3.5" aria-label={t("შრიფტის შემცირება")} onClick={() => setSettings({ fontSize: Math.max(16, settings.fontSize - 2) })}><Minus /></Button>
           <Slider aria-label={t("ტექსტის ზომა")} min={16} max={48} step={2} value={[settings.fontSize]} onValueChange={(v) => setSettings({ fontSize: v[0] ?? 24 })} className="min-w-5 flex-1 [&_[role=slider]]:h-3.5 [&_[role=slider]]:w-3.5 [&_[role=slider]]:border-2 [&_[role=slider]]:border-primary" />

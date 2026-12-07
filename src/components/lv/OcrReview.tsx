@@ -2,19 +2,19 @@ import { useT } from "@/lib/i18n";
 // Shows OCR output paragraph by paragraph with a confidence score, lets the user correct it, then opens it in the Reader.
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { BookOpen, Copy, MessagesSquare, Trash2 } from "lucide-react";
+import { BookOpen, Copy, MessagesSquare, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { OcrResult } from "@/lib/ai.functions";
-import { sendScene, sendToReader } from "@/lib/handoff";
+import { sendScene, sendToLifeLesson, sendToReader } from "@/lib/handoff";
 import { levelOf } from "@/lib/ocr";
 import { cn } from "@/lib/utils";
 
 const TONE = { high: "bg-verified/15 text-verified", medium: "bg-primary/15 text-primary", low: "bg-destructive/15 text-destructive" } as const;
 const BAR = { high: "bg-verified", medium: "bg-primary", low: "bg-destructive" } as const;
 
-export function OcrReview({ result, extra }: { result: OcrResult; extra?: React.ReactNode }) {
+export function OcrReview({ result, extra, previews }: { result: OcrResult; extra?: React.ReactNode; previews?: string[] }) {
   const t = useT();
   const navigate = useNavigate();
   const [paras, setParas] = useState(() => result.paragraphs.map((p) => ({ text: p.text, score: p.score, edited: false })));
@@ -67,6 +67,9 @@ export function OcrReview({ result, extra }: { result: OcrResult; extra?: React.
         </Button>
         <Button size="lg" variant="outline" className="rounded-full" disabled={!text} onClick={() => { void navigator.clipboard.writeText(text); toast.success(t("დაკოპირდა")); }}><Copy /> {t("კოპირება")}</Button>
       </div>
+      <Button variant="outline" className="mt-2 h-auto min-h-11 w-full whitespace-normal rounded-full py-2" disabled={!text} onClick={() => { sendToLifeLesson({ text, sourceType: "photo", languages: result.languages, paragraphs: paras.map((p) => ({ text: p.text, confidence: p.score })), ...(previews?.length ? { previews } : {}) }); void navigate({ to: "/lesson" }); }}>
+        <Sparkles /> {t("შექმენი გაკვეთილი ამ ტექსტიდან")}
+      </Button>
       <Button variant="outline" className="mt-2 h-auto min-h-11 w-full whitespace-normal rounded-full py-2" disabled={!text} onClick={() => { sendScene(text.slice(0, 1500)); void navigate({ to: "/teacher" }); }}>
         <MessagesSquare /> {t("გაითამაშე სცენა ამ ტექსტით")}
       </Button>

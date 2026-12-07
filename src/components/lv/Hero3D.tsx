@@ -18,6 +18,7 @@ import {
   PointLight,
   Points,
   Quaternion,
+  RingGeometry,
   Scene,
   SphereGeometry,
   SRGBColorSpace,
@@ -32,10 +33,17 @@ import {
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createProceduralEarthTextures } from "./globe/earthTexture";
 import { buildGreatCircleArcPoints, LINGUISTIC_HUBS, latLonToVector3 } from "./globe/geoData";
-import { createAtmosphereMaterial, createInnerRimMaterial, createStarfieldMaterial } from "./globe/shaders";
+import {
+  createArcBridgeMaterial,
+  createAtmosphereMaterial,
+  createDepthOrbitMaterial,
+  createInnerRimMaterial,
+  createStarfieldMaterial,
+} from "./globe/shaders";
 
 const GLOBE_RADIUS = 1.68;
-const INITIAL_Y_ROTATION = -2.27; // Centers Europe, Mediterranean, Israel & Georgia toward camera
+// Centers Europe, Mediterranean, Israel (35.2°E) & Georgia (44.8°E) prominently facing the viewer
+const INITIAL_Y_ROTATION = -2.16;
 
 interface OrbitSpec {
   radius: number;
@@ -49,11 +57,11 @@ interface OrbitSpec {
   color: string;
 }
 
-// Three refined, tightly proportioned orbital paths (subtle champagne-gold & soft white)
+// Three restrained, open-framing orbital rings with clear depth contrast (champagne gold & cool white)
 const ORBIT_SPECS: OrbitSpec[] = [
-  { radius: 1.96, tiltX: 1.18, tiltY: 0.25, tiltZ: 0.34, precessSpeed: 0.025, travelSpeed: 0.24, tubeRadius: 0.0036, opacity: 0.42, color: "#E8C783" },
-  { radius: 2.09, tiltX: 1.92, tiltY: -0.35, tiltZ: -0.44, precessSpeed: -0.018, travelSpeed: -0.19, tubeRadius: 0.003, opacity: 0.3, color: "#F5F1E8" },
-  { radius: 2.21, tiltX: 0.88, tiltY: 0.6, tiltZ: -0.78, precessSpeed: 0.014, travelSpeed: 0.14, tubeRadius: 0.0026, opacity: 0.24, color: "#C9A96E" },
+  { radius: 1.98, tiltX: 1.32, tiltY: 0.16, tiltZ: 0.36, precessSpeed: 0.018, travelSpeed: 0.2, tubeRadius: 0.003, opacity: 0.38, color: "#E8C783" },
+  { radius: 2.14, tiltX: 1.72, tiltY: -0.22, tiltZ: -0.34, precessSpeed: -0.014, travelSpeed: -0.16, tubeRadius: 0.0026, opacity: 0.28, color: "#EDF2FA" },
+  { radius: 2.29, tiltX: 1.05, tiltY: 0.38, tiltZ: -0.58, precessSpeed: 0.01, travelSpeed: 0.12, tubeRadius: 0.0022, opacity: 0.22, color: "#C9A96E" },
 ];
 
 interface OrbitTraveler {
@@ -62,6 +70,8 @@ interface OrbitTraveler {
   speed: number;
   radius: number;
   mesh: Mesh;
+  coreMat: MeshBasicMaterial;
+  haloMat: MeshBasicMaterial;
 }
 
 interface IntersectionPulse {
@@ -78,6 +88,7 @@ const _vecA = new Vector3();
 const _vecB = new Vector3();
 const _cross = new Vector3();
 const _worldPos = new Vector3();
+const _camDir = new Vector3();
 const _quat = new Quaternion();
 const _localZ = new Vector3(0, 0, 1);
 
@@ -91,6 +102,13 @@ function detectCompactDevice(): boolean {
   const cores = typeof navigator !== "undefined" ? (navigator.hardwareConcurrency ?? 8) : 8;
   const mem = typeof navigator !== "undefined" ? ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) : 8;
   return window.innerWidth < 640 || cores <= 4 || mem <= 2;
+}
+
+function detectLowMemoryDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  const cores = typeof navigator !== "undefined" ? (navigator.hardwareConcurrency ?? 8) : 8;
+  const mem = typeof navigator !== "undefined" ? ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) : 8;
+  return cores <= 2 || mem <= 2;
 }
 
 function detectSoftwareWebGL(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
@@ -144,7 +162,7 @@ export default function Hero3D() {
       renderer.setPixelRatio(dpr);
       renderer.outputColorSpace = SRGBColorSpace;
       renderer.toneMapping = ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.14;
+      renderer.toneMappingExposure = 1.04;
       renderer.setClearColor(0x000000, 0);
 
       const width = Math.max(1, container.clientWidth);
@@ -158,7 +176,7 @@ export default function Hero3D() {
 
       const scene = new Scene();
       const camera = new PerspectiveCamera(38, width / height, 0.1, 45);
-      camera.position.set(0, 0.1, 6.85);
+      camera.position.set(0, 0.08, 6.85);
 
       const disposables: {
         geometries: BufferGeometry[];
@@ -175,33 +193,33 @@ export default function Hero3D() {
         return m;
       };
 
-      // Studio environment reflections (PMREM RoomEnvironment) on every device for realistic brushed gold & ocean sheen
+      // Studio environment reflections (PMREM RoomEnvironment) for balanced brushed gold & ocean sheen
       const pmrem = new PMREMGenerator(renderer);
       const roomEnv = new RoomEnvironment();
       const envRT = pmrem.fromScene(roomEnv, 0.04);
       scene.environment = envRT.texture;
-      scene.environmentIntensity = 0.56;
+      scene.environmentIntensity = 0.44;
       roomEnv.dispose();
       pmrem.dispose();
 
-      // Calibrated 3-point cinema lighting rig: warm champagne key + cool sapphire fill/rim
-      const hemi = new HemisphereLight("#9EC3FF", "#081226", 0.52);
+      // Calibrated 3-point cinema lighting rig: avoids overexposing Central Africa while sculpting relief
+      const hemi = new HemisphereLight("#9EC3FF", "#060F22", 0.42);
       scene.add(hemi);
 
-      const keyLight = new DirectionalLight("#FFE8BC", 2.45);
-      keyLight.position.set(4.6, 2.5, 4.0);
+      const keyLight = new DirectionalLight("#FFE6BA", 1.65);
+      keyLight.position.set(4.2, 3.8, 3.2);
       scene.add(keyLight);
 
-      const rimLight = new DirectionalLight("#4C8DFF", 1.55);
+      const rimLight = new DirectionalLight("#3D7EE8", 1.25);
       rimLight.position.set(-4.8, -1.5, -2.8);
       scene.add(rimLight);
 
-      const goldRimAccent = new PointLight("#E8C783", 1.85, 11, 1.5);
+      const goldRimAccent = new PointLight("#E8C783", 1.15, 11, 1.5);
       goldRimAccent.position.set(2.8, 1.7, -2.4);
       scene.add(goldRimAccent);
 
-      // Subtle, sparse distant starfield (~58 crisp stars — no clutter)
-      const starCount = 58;
+      // Subtle, sparse distant starfield (~52 crisp stars — restrained luxury depth)
+      const starCount = 52;
       const starGeo = trackGeo(new BufferGeometry());
       const starPos = new Float32Array(starCount * 3);
       const starSize = new Float32Array(starCount);
@@ -215,13 +233,13 @@ export default function Hero3D() {
       for (let i = 0; i < starCount; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        const r = 7.2 + Math.random() * 5.2;
+        const r = 7.4 + Math.random() * 5.0;
         starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
         starPos[i * 3 + 1] = r * Math.cos(phi) * 0.72;
         starPos[i * 3 + 2] = -Math.abs(r * Math.sin(phi) * Math.sin(theta)) - 1.5;
-        starSize[i] = 1.2 + Math.random() * 1.6;
+        starSize[i] = 1.15 + Math.random() * 1.45;
         starPhase[i] = Math.random() * Math.PI * 2;
-        starSpeed[i] = 0.55 + Math.random() * 1.1;
+        starSpeed[i] = 0.55 + Math.random() * 1.05;
         tmpColor.copy(i % 3 === 0 ? warmGold : coolIce);
         starColor[i * 3] = tmpColor.r;
         starColor[i * 3 + 1] = tmpColor.g;
@@ -241,10 +259,10 @@ export default function Hero3D() {
       const interactionPivot = new Group();
       scene.add(interactionPivot);
 
-      // Realistic axial tilt group
+      // Realistic axial tilt framing Mediterranean, Europe, Israel & Georgia cleanly
       const axialTiltGroup = new Group();
-      axialTiltGroup.rotation.z = 0.22;
-      axialTiltGroup.rotation.x = 0.15;
+      axialTiltGroup.rotation.z = 0.14;
+      axialTiltGroup.rotation.x = 0.34;
       interactionPivot.add(axialTiltGroup);
 
       // Smoothly rotating Earth assembly
@@ -252,9 +270,9 @@ export default function Hero3D() {
       earthSpinner.rotation.y = INITIAL_Y_ROTATION;
       axialTiltGroup.add(earthSpinner);
 
-      // Synchronized PBR Earth texture maps
+      // Synchronized PBR Earth texture maps (2048x1024 on standard phones/desktop for sharp Med coastlines)
       const textures = createProceduralEarthTextures({
-        lightweight: compactTexture,
+        lightweight: detectLowMemoryDevice(),
         anisotropy: renderer.capabilities.getMaxAnisotropy(),
       });
       disposables.textures.push(
@@ -271,17 +289,17 @@ export default function Hero3D() {
         new MeshPhysicalMaterial({
           map: textures.map,
           normalMap: textures.normalMap,
-          normalScale: new Vector2(0.85, 0.85),
+          normalScale: new Vector2(0.72, 0.72),
           roughnessMap: textures.roughnessMap,
           roughness: 1.0,
           metalnessMap: textures.metalnessMap,
           metalness: 1.0,
           emissive: new Color("#D4AF63"),
           emissiveMap: textures.emissiveMap,
-          emissiveIntensity: 0.24,
-          clearcoat: 0.22,
-          clearcoatRoughness: 0.34,
-          envMapIntensity: 1.15,
+          emissiveIntensity: 0.14,
+          clearcoat: 0.1,
+          clearcoatRoughness: 0.46,
+          envMapIntensity: 0.78,
         }),
       );
       const earthMesh = new Mesh(earthGeo, earthMat);
@@ -294,74 +312,74 @@ export default function Hero3D() {
       interactionPivot.add(new Mesh(innerRimGeo, innerRimMat));
 
       // Outer Fresnel atmospheric halo
-      const atmoGeo = trackGeo(new SphereGeometry(GLOBE_RADIUS * 1.085, 64, 48));
+      const atmoGeo = trackGeo(new SphereGeometry(GLOBE_RADIUS * 1.084, 64, 48));
       const atmoMat = trackMat(createAtmosphereMaterial(lightDir));
       interactionPivot.add(new Mesh(atmoGeo, atmoMat));
 
-      // Clean pinpoint markers on Earth surface (Georgia & Israel + key world cities)
-      const primaryPinGeo = trackGeo(new SphereGeometry(0.022, 12, 12));
-      const secondaryPinGeo = trackGeo(new SphereGeometry(0.013, 10, 10));
-      const primaryPinMat = trackMat(new MeshBasicMaterial({ color: "#FFF6DB" }));
-      const secondaryPinMat = trackMat(new MeshBasicMaterial({ color: "#E8C783", transparent: true, opacity: 0.72 }));
-
-      for (const hub of LINGUISTIC_HUBS) {
-        const pos = latLonToVector3(hub.lat, hub.lon, GLOBE_RADIUS + 0.012);
-        const pin = new Mesh(hub.primary ? primaryPinGeo : secondaryPinGeo, hub.primary ? primaryPinMat : secondaryPinMat);
-        pin.position.copy(pos);
-        earthSpinner.add(pin);
-      }
-
-      // Single refined golden linguistic bridge arc linking Georgia <-> Israel
-      const georgiaHub = LINGUISTIC_HUBS[0]!;
-      const israelHub = LINGUISTIC_HUBS[1]!;
-      const bridgePts = buildGreatCircleArcPoints(georgiaHub, israelHub, GLOBE_RADIUS + 0.014, 40, 0.16);
-      const bridgeCurve = new CatmullRomCurve3(bridgePts);
-      const bridgeGeo = trackGeo(new TubeGeometry(bridgeCurve, 40, 0.0045, 6, false));
-      const bridgeMat = trackMat(
-        new MeshBasicMaterial({
-          color: "#F5DFAD",
-          transparent: true,
-          opacity: 0.52,
-          blending: AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
-      earthSpinner.add(new Mesh(bridgeGeo, bridgeMat));
-
-      const bridgeSpark = new Mesh(
-        trackGeo(new SphereGeometry(0.019, 10, 10)),
-        trackMat(new MeshBasicMaterial({ color: "#FFF9E8" })),
-      );
-      const bridgeSparkHalo = new Mesh(
-        trackGeo(new SphereGeometry(0.044, 10, 10)),
-        trackMat(
-          new MeshBasicMaterial({
-            color: "#E8C783",
-            transparent: true,
-            opacity: 0.45,
-            blending: AdditiveBlending,
-            depthWrite: false,
-          }),
-        ),
-      );
-      bridgeSpark.add(bridgeSparkHalo);
-      earthSpinner.add(bridgeSpark);
-
-      // 3 refined orbital paths + smooth luminous traveler particles
-      const orbitPivots: { group: Group; speed: number }[] = [];
-      const orbitTravelers: OrbitTraveler[] = [];
-      const travelerCoreGeo = trackGeo(new SphereGeometry(0.02, 12, 12));
-      const travelerHaloGeo = trackGeo(new SphereGeometry(0.048, 12, 12));
-      const travelerCoreMat = trackMat(new MeshBasicMaterial({ color: "#FFFDF5" }));
-      const travelerHaloMat = trackMat(
+      // Surface pinpoint markers & tangent-aligned anchor rings (Georgia & Israel + key hubs)
+      const primaryPinGeo = trackGeo(new SphereGeometry(0.02, 12, 12));
+      const secondaryPinGeo = trackGeo(new SphereGeometry(0.012, 10, 10));
+      const primaryRingGeo = trackGeo(new RingGeometry(0.032, 0.043, 28));
+      const primaryPinMat = trackMat(new MeshBasicMaterial({ color: "#FFF8E4" }));
+      const primaryRingMat = trackMat(
         new MeshBasicMaterial({
           color: "#E8C783",
           transparent: true,
-          opacity: 0.48,
+          opacity: 0.72,
+        }),
+      );
+      const secondaryPinMat = trackMat(new MeshBasicMaterial({ color: "#E8C783", transparent: true, opacity: 0.68 }));
+
+      for (const hub of LINGUISTIC_HUBS) {
+        const normal = latLonToVector3(hub.lat, hub.lon, 1).normalize();
+        const pin = new Mesh(hub.primary ? primaryPinGeo : secondaryPinGeo, hub.primary ? primaryPinMat : secondaryPinMat);
+        pin.position.copy(normal).multiplyScalar(GLOBE_RADIUS + 0.011);
+        earthSpinner.add(pin);
+
+        if (hub.primary) {
+          const anchorRing = new Mesh(primaryRingGeo, primaryRingMat);
+          anchorRing.position.copy(normal).multiplyScalar(GLOBE_RADIUS + 0.008);
+          anchorRing.quaternion.setFromUnitVectors(_localZ, normal);
+          earthSpinner.add(anchorRing);
+        }
+      }
+
+      // Refined golden linguistic bridge arc linking Georgia <-> Israel with proper depth occlusion
+      const georgiaHub = LINGUISTIC_HUBS[0]!;
+      const israelHub = LINGUISTIC_HUBS[1]!;
+      const bridgePts = buildGreatCircleArcPoints(georgiaHub, israelHub, GLOBE_RADIUS + 0.012, 42, 0.14);
+      const bridgeCurve = new CatmullRomCurve3(bridgePts);
+      const bridgeGeo = trackGeo(new TubeGeometry(bridgeCurve, 42, 0.0042, 6, false));
+      const bridgeMat = trackMat(createArcBridgeMaterial("#F5DFAD", 0.56));
+      earthSpinner.add(new Mesh(bridgeGeo, bridgeMat));
+
+      const bridgeSparkMat = trackMat(
+        new MeshBasicMaterial({
+          color: "#FFF9E8",
+          transparent: true,
+          opacity: 0.92,
+          depthTest: true,
+        }),
+      );
+      const bridgeSpark = new Mesh(trackGeo(new SphereGeometry(0.017, 10, 10)), bridgeSparkMat);
+      const bridgeSparkHaloMat = trackMat(
+        new MeshBasicMaterial({
+          color: "#E8C783",
+          transparent: true,
+          opacity: 0.38,
           blending: AdditiveBlending,
+          depthTest: true,
           depthWrite: false,
         }),
       );
+      bridgeSpark.add(new Mesh(trackGeo(new SphereGeometry(0.04, 10, 10)), bridgeSparkHaloMat));
+      earthSpinner.add(bridgeSpark);
+
+      // 3 refined depth-aware orbital paths + 1 calm luminous particle per path
+      const orbitPivots: { group: Group; speed: number }[] = [];
+      const orbitTravelers: OrbitTraveler[] = [];
+      const travelerCoreGeo = trackGeo(new SphereGeometry(0.018, 12, 12));
+      const travelerHaloGeo = trackGeo(new SphereGeometry(0.044, 12, 12));
 
       ORBIT_SPECS.forEach((spec, idx) => {
         const pivot = new Group();
@@ -369,37 +387,46 @@ export default function Hero3D() {
         interactionPivot.add(pivot);
 
         const torusGeo = trackGeo(new TorusGeometry(spec.radius, spec.tubeRadius, 10, 144));
-        const torusMat = trackMat(
-          new MeshBasicMaterial({
-            color: spec.color,
-            transparent: true,
-            opacity: spec.opacity,
-            blending: AdditiveBlending,
-            depthWrite: false,
-          }),
-        );
+        const torusMat = trackMat(createDepthOrbitMaterial(spec.color, spec.opacity, spec.radius));
         pivot.add(new Mesh(torusGeo, torusMat));
         orbitPivots.push({ group: pivot, speed: spec.precessSpeed });
 
-        const count = idx < 2 ? 2 : 1;
-        for (let n = 0; n < count; n++) {
-          const node = new Mesh(travelerCoreGeo, travelerCoreMat);
-          node.add(new Mesh(travelerHaloGeo, travelerHaloMat));
-          pivot.add(node);
-          orbitTravelers.push({
-            pivot,
-            angle: idx * 2.1 + n * Math.PI,
-            speed: spec.travelSpeed * (n === 0 ? 1 : 0.88),
-            radius: spec.radius,
-            mesh: node,
-          });
-        }
+        const coreMat = trackMat(
+          new MeshBasicMaterial({
+            color: idx === 1 ? "#F5F8FF" : "#FFFDF5",
+            transparent: true,
+            opacity: 0.92,
+            depthTest: true,
+          }),
+        );
+        const haloMat = trackMat(
+          new MeshBasicMaterial({
+            color: spec.color,
+            transparent: true,
+            opacity: 0.4,
+            blending: AdditiveBlending,
+            depthTest: true,
+            depthWrite: false,
+          }),
+        );
+        const node = new Mesh(travelerCoreGeo, coreMat);
+        node.add(new Mesh(travelerHaloGeo, haloMat));
+        pivot.add(node);
+        orbitTravelers.push({
+          pivot,
+          angle: idx * 2.15 + 0.4,
+          speed: spec.travelSpeed,
+          radius: spec.radius,
+          mesh: node,
+          coreMat,
+          haloMat,
+        });
       });
 
-      // Subtle light pulses right where orbital paths intersect
+      // Subtle, restrained front-side light pulses where primary orbital paths cross
       const intersectionPulses: IntersectionPulse[] = [];
-      const pulseCoreGeo = trackGeo(new SphereGeometry(0.022, 10, 10));
-      const pulseHaloGeo = trackGeo(new SphereGeometry(0.075, 12, 12));
+      const pulseCoreGeo = trackGeo(new SphereGeometry(0.016, 10, 10));
+      const pulseHaloGeo = trackGeo(new SphereGeometry(0.048, 12, 12));
       const pulsePairs: Array<[number, number, number]> = [
         [0, 1, (ORBIT_SPECS[0]!.radius + ORBIT_SPECS[1]!.radius) * 0.5],
         [1, 2, (ORBIT_SPECS[1]!.radius + ORBIT_SPECS[2]!.radius) * 0.5],
@@ -412,6 +439,7 @@ export default function Hero3D() {
               transparent: true,
               opacity: 0,
               blending: AdditiveBlending,
+              depthTest: true,
               depthWrite: false,
             }),
           );
@@ -421,6 +449,7 @@ export default function Hero3D() {
               transparent: true,
               opacity: 0,
               blending: AdditiveBlending,
+              depthTest: true,
               depthWrite: false,
             }),
           );
@@ -436,14 +465,19 @@ export default function Hero3D() {
         renderer.compile(scene, camera);
       }
 
-      // Smooth pointer parallax (desktop) & gentle touch interaction (mobile, non-blocking for vertical scroll)
+      // Smooth pointer parallax + click-drag yaw (desktop) & non-blocking horizontal touch drag (mobile)
       let targetPointerX = 0;
       let targetPointerY = 0;
       let currentTiltX = 0;
       let currentTiltY = 0;
+      let targetDragYaw = 0;
+      let currentDragYaw = 0;
+      let isPointerDragging = false;
+      let dragLastX = 0;
       let isTouchDragging = false;
       let touchStartX = 0;
       let touchStartY = 0;
+      let touchLastX = 0;
 
       const updatePointerNormalized = (clientX: number, clientY: number) => {
         const rect = container.getBoundingClientRect();
@@ -454,27 +488,51 @@ export default function Hero3D() {
         targetPointerY = Math.max(-1, Math.min(1, ny));
       };
 
+      const onPointerDown = (e: PointerEvent) => {
+        if (e.pointerType === "touch") return;
+        isPointerDragging = true;
+        dragLastX = e.clientX;
+      };
       const onPointerMove = (e: PointerEvent) => {
         if (e.pointerType === "touch") return;
         updatePointerNormalized(e.clientX, e.clientY);
+        if (isPointerDragging) {
+          const dx = e.clientX - dragLastX;
+          dragLastX = e.clientX;
+          targetDragYaw += dx * 0.0065;
+        }
+      };
+      const onPointerUp = () => {
+        isPointerDragging = false;
       };
       const onPointerLeave = () => {
+        isPointerDragging = false;
         targetPointerX = 0;
         targetPointerY = 0;
       };
+
       const onTouchStart = (e: TouchEvent) => {
         const touch = e.touches[0];
         if (!touch) return;
         isTouchDragging = true;
         touchStartX = touch.clientX;
         touchStartY = touch.clientY;
+        touchLastX = touch.clientX;
       };
       const onTouchMove = (e: TouchEvent) => {
         if (!isTouchDragging) return;
         const touch = e.touches[0];
         if (!touch) return;
-        const dx = (touch.clientX - touchStartX) / Math.max(110, container.clientWidth * 0.42);
-        const dy = (touch.clientY - touchStartY) / Math.max(110, container.clientHeight * 0.42);
+        const absDx = Math.abs(touch.clientX - touchStartX);
+        const absDy = Math.abs(touch.clientY - touchStartY);
+        // Only apply globe spin when gesture is predominantly horizontal so vertical scroll stays smooth
+        if (absDx > absDy && absDx > 6) {
+          const stepDx = touch.clientX - touchLastX;
+          targetDragYaw += stepDx * 0.007;
+        }
+        touchLastX = touch.clientX;
+        const dx = (touch.clientX - touchStartX) / Math.max(120, container.clientWidth * 0.45);
+        const dy = (touch.clientY - touchStartY) / Math.max(120, container.clientHeight * 0.45);
         targetPointerX = Math.max(-1, Math.min(1, dx));
         targetPointerY = Math.max(-1, Math.min(1, dy));
       };
@@ -484,22 +542,24 @@ export default function Hero3D() {
         targetPointerY = 0;
       };
 
+      container.addEventListener("pointerdown", onPointerDown, { passive: true });
       container.addEventListener("pointermove", onPointerMove, { passive: true });
+      window.addEventListener("pointerup", onPointerUp, { passive: true });
       container.addEventListener("pointerleave", onPointerLeave, { passive: true });
       container.addEventListener("touchstart", onTouchStart, { passive: true });
       container.addEventListener("touchmove", onTouchMove, { passive: true });
       container.addEventListener("touchend", onTouchEnd, { passive: true });
       container.addEventListener("touchcancel", onTouchEnd, { passive: true });
 
-      // Frustum-exact responsive camera fit so globe & orbital paths look generous without clipping on mobile or desktop
+      // Frustum-exact responsive camera fit so globe & orbital paths frame cleanly without clipping
       const updateCameraFit = (w: number, h: number) => {
         const aspect = w / Math.max(1, h);
         camera.aspect = aspect;
         const halfFovRad = (38 * Math.PI) / 360;
         const tanHalfFov = Math.tan(halfFovRad);
-        const neededHalfExtent = 2.34;
+        const neededHalfExtent = 2.38;
         const fitZ = neededHalfExtent / (tanHalfFov * Math.min(1, aspect));
-        camera.position.z = Math.max(6.75, Math.min(8.4, fitZ));
+        camera.position.z = Math.max(6.75, Math.min(8.5, fitZ));
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
       };
@@ -540,6 +600,7 @@ export default function Hero3D() {
       let disposed = false;
       let lastTime = performance.now();
       let elapsed = 0;
+      let autoYaw = INITIAL_Y_ROTATION;
       let isReduced = detectReducedMotion();
       const motionMq = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
       const onMotionChange = () => {
@@ -571,17 +632,21 @@ export default function Hero3D() {
       const updateFrame = (delta: number) => {
         if (!isReduced) {
           elapsed += delta;
-          earthSpinner.rotation.y += delta * 0.115;
+          autoYaw += delta * 0.1;
         }
 
-        // Subtle dynamic key-light variation for natural 3D contour shading
-        const lightAngle = elapsed * 0.28;
+        // Smooth drag yaw blending so user spins integrate naturally
+        currentDragYaw = MathUtils.damp(currentDragYaw, targetDragYaw, 6.5, delta);
+        earthSpinner.rotation.y = autoYaw + currentDragYaw;
+
+        // Subtle dynamic key-light variation for natural 3D contour & terminator shading
+        const lightAngle = elapsed * 0.22;
         keyLight.position.set(
-          4.6 * Math.cos(lightAngle * 0.2) + 0.4,
-          2.4 + Math.sin(elapsed * 0.32) * 0.32,
-          4.0 + Math.sin(lightAngle * 0.2) * 0.5,
+          4.2 * Math.cos(lightAngle * 0.16) + 0.3,
+          3.75 + Math.sin(elapsed * 0.26) * 0.24,
+          3.25 + Math.sin(lightAngle * 0.16) * 0.4,
         );
-        keyLight.intensity = 2.38 + Math.sin(elapsed * 0.45) * 0.16;
+        keyLight.intensity = 1.62 + Math.sin(elapsed * 0.38) * 0.1;
         _vecA.copy(keyLight.position).normalize();
         atmoMat.uniforms["uLightDir"]!.value.copy(_vecA);
         atmoMat.uniforms["uTime"]!.value = elapsed;
@@ -589,7 +654,9 @@ export default function Hero3D() {
 
         starMat.uniforms["uTime"]!.value = isReduced ? 0.5 : elapsed;
 
-        // Smooth orbital rotation & particle motion
+        _camDir.copy(camera.position).normalize();
+
+        // Smooth orbital rotation & depth-weighted particle visibility
         for (const op of orbitPivots) {
           if (!isReduced) {
             op.group.rotation.z += delta * op.speed;
@@ -600,13 +667,17 @@ export default function Hero3D() {
             ot.angle += delta * ot.speed;
           }
           ot.mesh.position.set(Math.cos(ot.angle) * ot.radius, Math.sin(ot.angle) * ot.radius, 0);
+          _worldPos.copy(ot.mesh.position).applyQuaternion(ot.pivot.quaternion).applyQuaternion(interactionPivot.quaternion);
+          const depthFactor = MathUtils.smoothstep(_worldPos.dot(_camDir), -ot.radius * 0.65, ot.radius * 0.55);
+          ot.coreMat.opacity = 0.14 + depthFactor * 0.82;
+          ot.haloMat.opacity = 0.04 + depthFactor * 0.34;
         }
 
-        // Gentle spark along Georgia <-> Israel bridge
-        const bridgeT = isReduced ? 0.5 : 0.5 - 0.5 * Math.cos(elapsed * 0.65);
+        // Gentle traveling spark along Georgia <-> Israel bridge
+        const bridgeT = isReduced ? 0.5 : 0.5 - 0.5 * Math.cos(elapsed * 0.62);
         bridgeCurve.getPointAt(bridgeT, bridgeSpark.position);
 
-        // Occasional subtle light pulses where orbital paths intersect
+        // Restrained light pulses only where primary front-facing orbital paths intersect
         for (const ip of intersectionPulses) {
           const pA = orbitPivots[ip.pair[0]]!.group;
           const pB = orbitPivots[ip.pair[1]]!.group;
@@ -621,33 +692,33 @@ export default function Hero3D() {
           _cross.normalize().multiplyScalar(ip.radius * ip.sign);
           ip.mesh.position.copy(_cross);
 
-          // Flare subtly when any traveler on either intersecting orbit nears the crossing
+          const frontVis = MathUtils.smoothstep(_cross.dot(_camDir), -0.15, 1.0);
           let proximity = 0;
-          if (!isReduced) {
+          if (!isReduced && frontVis > 0.05) {
             for (const ot of orbitTravelers) {
               _worldPos.copy(ot.mesh.position).applyQuaternion(ot.pivot.quaternion);
               const d = _worldPos.distanceTo(_cross);
-              if (d < 0.72) {
-                proximity = Math.max(proximity, 1 - d / 0.72);
+              if (d < 0.55) {
+                proximity = Math.max(proximity, 1 - d / 0.55);
               }
             }
           }
-          const pulseStrength = isReduced ? 0.12 : Math.pow(proximity, 1.8) * 0.78;
-          const s = 0.8 + pulseStrength * 0.85;
+          const pulseStrength = (isReduced ? 0.05 : Math.pow(proximity, 2.0) * 0.36) * frontVis;
+          const s = 0.78 + pulseStrength * 0.55;
           ip.mesh.scale.set(s, s, s);
-          ip.coreMat.opacity = pulseStrength * 0.85;
-          ip.haloMat.opacity = pulseStrength * 0.42;
+          ip.coreMat.opacity = pulseStrength * 0.75;
+          ip.haloMat.opacity = pulseStrength * 0.3;
         }
 
         // Smooth damped pointer / touch parallax (returns gently to neutral)
-        const goalX = isReduced ? 0 : targetPointerY * 0.14;
-        const goalY = isReduced ? 0 : targetPointerX * 0.2;
+        const goalX = isReduced ? 0 : targetPointerY * 0.13;
+        const goalY = isReduced ? 0 : targetPointerX * 0.18;
         currentTiltX = MathUtils.damp(currentTiltX, goalX, 4.2, delta);
         currentTiltY = MathUtils.damp(currentTiltY, goalY, 4.2, delta);
         interactionPivot.rotation.x = currentTiltX;
         interactionPivot.rotation.y = currentTiltY;
-        camera.position.x = MathUtils.damp(camera.position.x, isReduced ? 0 : targetPointerX * 0.18, 3.6, delta);
-        camera.position.y = MathUtils.damp(camera.position.y, isReduced ? 0.08 : 0.08 - targetPointerY * 0.14, 3.6, delta);
+        camera.position.x = MathUtils.damp(camera.position.x, isReduced ? 0 : targetPointerX * 0.16, 3.6, delta);
+        camera.position.y = MathUtils.damp(camera.position.y, isReduced ? 0.08 : 0.08 - targetPointerY * 0.12, 3.6, delta);
         camera.lookAt(0, 0, 0);
       };
 
@@ -686,7 +757,9 @@ export default function Hero3D() {
         motionMq?.removeEventListener("change", onMotionChange);
         resizeObserver?.disconnect();
         intersectionObserver?.disconnect();
+        container.removeEventListener("pointerdown", onPointerDown);
         container.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("pointerup", onPointerUp);
         container.removeEventListener("pointerleave", onPointerLeave);
         container.removeEventListener("touchstart", onTouchStart);
         container.removeEventListener("touchmove", onTouchMove);
@@ -717,11 +790,11 @@ export default function Hero3D() {
       {/* Subtle deep-sapphire & champagne-gold atmospheric backdrop behind Earth */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(34,76,148,0.22)_0%,rgba(14,24,48,0.14)_46%,transparent_72%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(34,76,148,0.22)_0%,rgba(14,24,48,0.12)_48%,transparent_72%)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(232,199,131,0.14)_0%,transparent_70%)] sm:h-64 sm:w-64"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(232,199,131,0.12)_0%,transparent_70%)] sm:h-64 sm:w-64"
       />
 
       {/* Isolated WebGL mount OR clean SVG fallback */}
@@ -740,33 +813,33 @@ export default function Hero3D() {
       >
         <defs>
           <linearGradient id="lv-stream-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#E8C783" stopOpacity="0.1" />
-            <stop offset="50%" stopColor="#F5DFAD" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="#E8C783" stopOpacity="0.1" />
+            <stop offset="0%" stopColor="#E8C783" stopOpacity="0.08" />
+            <stop offset="50%" stopColor="#F5DFAD" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#E8C783" stopOpacity="0.08" />
           </linearGradient>
           <linearGradient id="lv-pulse-beam" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#E8C783" stopOpacity="0" />
-            <stop offset="50%" stopColor="#FFF7DC" stopOpacity="0.88" />
+            <stop offset="50%" stopColor="#FFF7DC" stopOpacity="0.78" />
             <stop offset="100%" stopColor="#E8C783" stopOpacity="0" />
           </linearGradient>
         </defs>
 
         <path
-          d="M 78 36 C 258 8, 386 124, 332 362"
+          d="M 76 34 C 254 10, 384 126, 332 364"
           fill="none"
           stroke="url(#lv-stream-grad)"
-          strokeWidth="1"
-          opacity="0.7"
+          strokeWidth="0.9"
+          opacity="0.58"
         />
         {!reducedMotion && (
           <path
-            d="M 78 36 C 258 8, 386 124, 332 362"
+            d="M 76 34 C 254 10, 384 126, 332 364"
             fill="none"
             stroke="url(#lv-pulse-beam)"
-            strokeWidth="1.8"
+            strokeWidth="1.35"
             strokeLinecap="round"
             pathLength={100}
-            strokeDasharray="14 86"
+            strokeDasharray="12 88"
             className="lv-light-stream"
           />
         )}
@@ -777,14 +850,14 @@ export default function Hero3D() {
         {/* Hebrew Language Label */}
         <div
           data-testid="globe-label-he"
-          className={`absolute left-2 top-2 sm:left-4 sm:top-4 ${reducedMotion ? "" : "lv-float-a"}`}
+          className={`absolute left-2.5 top-2.5 sm:left-4 sm:top-4 ${reducedMotion ? "" : "lv-float-a"}`}
         >
-          <div className="relative flex items-center gap-2 rounded-xl border border-[#E8C783]/35 bg-[linear-gradient(155deg,rgba(25,31,49,0.88),rgba(13,17,29,0.94))] px-3 py-1.5 shadow-[inset_0_1px_0_rgba(255,245,214,0.16),0_10px_24px_-8px_rgba(0,0,0,0.7),0_0_20px_-6px_rgba(232,199,131,0.22)] sm:rounded-2xl sm:px-3.5 sm:py-2">
+          <div className="relative flex items-center gap-2 rounded-xl border border-[#E8C783]/35 bg-[linear-gradient(155deg,rgba(25,31,49,0.88),rgba(13,17,29,0.94))] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(255,245,214,0.16),0_10px_24px_-8px_rgba(0,0,0,0.7),0_0_20px_-6px_rgba(232,199,131,0.22)] sm:rounded-2xl sm:px-3.5 sm:py-2">
             <span aria-hidden="true" className="h-3 w-0.5 rounded-full bg-gradient-to-b from-[#F5DFAD] to-[#C9A96E]" />
             <span
               dir="rtl"
               lang="he"
-              className="font-read text-sm font-semibold tracking-wide text-[#FAF5E9] sm:text-base"
+              className="font-read text-xs font-semibold tracking-wide text-[#FAF5E9] sm:text-base"
             >
               עברית
             </span>
@@ -794,9 +867,9 @@ export default function Hero3D() {
         {/* Georgian Language Label */}
         <div
           data-testid="globe-label-ka"
-          className={`absolute bottom-2 right-2 sm:bottom-4 sm:right-4 ${reducedMotion ? "" : "lv-float-b"}`}
+          className={`absolute bottom-2.5 right-2.5 sm:bottom-4 sm:right-4 ${reducedMotion ? "" : "lv-float-b"}`}
         >
-          <div className="relative flex items-center gap-2 rounded-xl border border-[#E8C783]/35 bg-[linear-gradient(155deg,rgba(25,31,49,0.88),rgba(13,17,29,0.94))] px-3 py-1.5 shadow-[inset_0_1px_0_rgba(255,245,214,0.16),0_10px_24px_-8px_rgba(0,0,0,0.7),0_0_20px_-6px_rgba(232,199,131,0.22)] sm:rounded-2xl sm:px-3.5 sm:py-2">
+          <div className="relative flex items-center gap-2 rounded-xl border border-[#E8C783]/35 bg-[linear-gradient(155deg,rgba(25,31,49,0.88),rgba(13,17,29,0.94))] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(255,245,214,0.16),0_10px_24px_-8px_rgba(0,0,0,0.7),0_0_20px_-6px_rgba(232,199,131,0.22)] sm:rounded-2xl sm:px-3.5 sm:py-2">
             <span
               dir="ltr"
               lang="ka"
@@ -812,7 +885,7 @@ export default function Hero3D() {
   );
 }
 
-function FallbackGlobeSVG({ reducedMotion }: { reducedMotion: boolean }) {
+function FallbackGlobeSVG({ reducedMotion: _reducedMotion }: { reducedMotion: boolean }) {
   return (
     <div className="relative z-10 grid h-full w-full place-items-center">
       <svg
@@ -822,35 +895,43 @@ function FallbackGlobeSVG({ reducedMotion }: { reducedMotion: boolean }) {
       >
         <defs>
           <radialGradient id="lv-fb-ocean" cx="38%" cy="34%" r="68%">
-            <stop offset="0%" stopColor="#1A386D" />
-            <stop offset="55%" stopColor="#0D1E3E" />
-            <stop offset="100%" stopColor="#071022" />
+            <stop offset="0%" stopColor="#1B3C74" />
+            <stop offset="56%" stopColor="#0D1F40" />
+            <stop offset="100%" stopColor="#060F22" />
           </radialGradient>
           <radialGradient id="lv-fb-halo" cx="50%" cy="50%" r="50%">
             <stop offset="76%" stopColor="#E8C783" stopOpacity="0" />
-            <stop offset="93%" stopColor="#E8C783" stopOpacity="0.26" />
+            <stop offset="93%" stopColor="#E8C783" stopOpacity="0.24" />
             <stop offset="100%" stopColor="#2D68C4" stopOpacity="0" />
           </radialGradient>
         </defs>
 
         <circle cx="160" cy="160" r="142" fill="url(#lv-fb-halo)" />
-        <circle cx="160" cy="160" r="106" fill="url(#lv-fb-ocean)" stroke="#E8C783" strokeOpacity="0.55" strokeWidth="1.5" />
+        <circle cx="160" cy="160" r="106" fill="url(#lv-fb-ocean)" stroke="#E8C783" strokeOpacity="0.52" strokeWidth="1.4" />
 
-        <ellipse cx="160" cy="160" rx="106" ry="38" fill="none" stroke="#E8C783" strokeOpacity="0.14" />
-        <ellipse cx="160" cy="160" rx="52" ry="106" fill="none" stroke="#E8C783" strokeOpacity="0.14" />
+        <ellipse cx="160" cy="160" rx="106" ry="38" fill="none" stroke="#E8C783" strokeOpacity="0.12" />
+        <ellipse cx="160" cy="160" rx="52" ry="106" fill="none" stroke="#E8C783" strokeOpacity="0.12" />
+        {/* Stylized Mediterranean, Europe, Caucasus & Africa silhouette */}
         <path
-          d="M118 96 Q142 84 166 94 T206 112 Q220 132 198 148 Q174 154 156 140 Q138 158 148 188 Q166 208 152 228 Q132 214 126 178 Q112 140 118 96 Z"
+          d="M114 96 Q138 84 166 94 T206 112 Q218 130 198 144 Q182 146 172 138 Q154 146 142 136 Q128 142 118 128 Z"
+          fill="#CFAF70"
+          fillOpacity="0.78"
+          stroke="#F7E3B2"
+          strokeWidth="1"
+        />
+        <path
+          d="M120 148 Q144 144 162 152 Q178 166 170 192 Q160 222 146 226 Q130 212 126 184 Q114 164 120 148 Z"
           fill="#C5A261"
           fillOpacity="0.72"
           stroke="#F7E3B2"
-          strokeWidth="1.1"
+          strokeWidth="1"
         />
         <path
-          d="M174 114 Q198 108 214 126 Q226 148 206 168 Q186 158 178 140 Z"
+          d="M174 128 Q196 122 212 136 Q220 156 198 168 Q182 158 174 142 Z"
           fill="#DEC082"
-          fillOpacity="0.72"
+          fillOpacity="0.74"
           stroke="#F7E3B2"
-          strokeWidth="1.1"
+          strokeWidth="1"
         />
 
         <ellipse
@@ -863,7 +944,6 @@ function FallbackGlobeSVG({ reducedMotion }: { reducedMotion: boolean }) {
           stroke="#E8C783"
           strokeOpacity="0.4"
           strokeWidth="0.9"
-          className={reducedMotion ? "" : "origin-center animate-pulse"}
         />
         <ellipse
           cx="160"
@@ -872,7 +952,7 @@ function FallbackGlobeSVG({ reducedMotion }: { reducedMotion: boolean }) {
           ry="48"
           transform="rotate(28 160 160)"
           fill="none"
-          stroke="#F5F1E8"
+          stroke="#EDF2FA"
           strokeOpacity="0.24"
           strokeWidth="0.8"
         />

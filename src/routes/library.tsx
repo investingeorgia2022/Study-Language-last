@@ -3,7 +3,7 @@ import { ArticleImport } from "@/components/lv/ArticleImport";
 import { FeatureGate } from "@/components/lv/FeatureGate";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { BookOpen, FileUp, Languages, Loader2, ScrollText, Search } from "lucide-react";
+import { BookOpen, FileUp, Languages, Loader2, ScrollText, Search, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { CATEGORIES, LIBRARY, stripNiqqud, type LibText } from "@/lib/library";
 import { extractText } from "@/lib/import-file";
-import { sendToReader } from "@/lib/handoff";
+import { sendToLifeLesson, sendToReader } from "@/lib/handoff";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/library")({
@@ -150,9 +150,27 @@ function LibraryPage() {
               <h2 dir="rtl" className="font-read text-3xl text-foreground">{selected.heTitle}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{t(selected.title)} · {t(selected.source)}</p>
             </div>
-            <Button size="sm" className="rounded-full bg-gold shadow-glow" aria-label={t("მკითხველში")} onClick={openInReader}>
-              <BookOpen /> <span className="hidden sm:inline">{t("მკითხველში")}</span>
-            </Button>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                aria-label={t("გაკვეთილად ქცევა")}
+                onClick={() => {
+                  sendToLifeLesson({
+                    text: selected.verses.map((v) => he(v.he)).join("\n"),
+                    sourceType: "text",
+                    title: selected.heTitle,
+                  });
+                  void navigate({ to: "/lesson" });
+                }}
+              >
+                <Sparkles /> <span className="hidden sm:inline">{t("გაკვეთილად ქცევა")}</span>
+              </Button>
+              <Button size="sm" className="rounded-full bg-gold shadow-glow" aria-label={t("მკითხველში")} onClick={openInReader}>
+                <BookOpen /> <span className="hidden sm:inline">{t("მკითხველში")}</span>
+              </Button>
+            </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <div className="flex items-center gap-2 rounded-full border border-border/70 bg-background-alt/80 px-3.5 py-1.5">

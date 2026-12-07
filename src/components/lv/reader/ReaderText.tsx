@@ -6,6 +6,7 @@ import { BookmarkCheck, BookmarkPlus, Loader2, ShieldCheck, Sparkles } from "luc
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { recordLearningEvent } from "@/lib/intelligence";
 import { explainGrammar } from "@/lib/learning.functions";
 import { getResult, keyOf, request, useTranslationVersion } from "@/lib/translation-service";
 import { sentenceAround, type Lang } from "@/lib/text";
@@ -151,7 +152,21 @@ function WordContextMenu({ word, src, target, context, aiAllowed, onSelect, chil
     try {
       const res = await runGrammar({ data: { text: sentence.slice(0, 6000), word: word.slice(0, 100), target } });
       if (res.error || !res.text) setGrammarError(res.error ?? t("გრამატიკული ანალიზი დროებით მიუწვდომელია."));
-      else setGrammar(res.text);
+      else {
+        setGrammar(res.text);
+        recordLearningEvent({
+          profileId,
+          targetLang: src,
+          skill: "grammar",
+          eventKind: "exposure",
+          source: "reader",
+          score: null,
+          passed: null,
+          itemId: `reader-grammar:${id}`,
+          conditions: { aiAssisted: true, mode: "reading" },
+          summary: word,
+        });
+      }
     } catch {
       setGrammarError(t("გრამატიკული ანალიზი დროებით მიუწვდომელია."));
     } finally {

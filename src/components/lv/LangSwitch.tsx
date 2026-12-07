@@ -10,7 +10,7 @@ export function LangSwitch() {
   const current = UI_LANGS.find((l) => l.id === lang) ?? UI_LANGS[0]!;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={t("ინტერფეისის ენა")} title={t("ინტერფეისის ენა")} className="press flex h-8 shrink-0 items-center gap-1 rounded-full px-1.5 sm:px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground data-[state=open]:bg-secondary data-[state=open]:text-foreground">
+      <DropdownMenuTrigger aria-label={t("ინტერფეისის ენა")} title={t("ინტერფეისის ენა")} className="press flex h-10 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground data-[state=open]:bg-secondary data-[state=open]:text-foreground sm:h-8">
         <Globe className="h-4 w-4" />
         <span data-testid="lang-current">{current.short}</span>
       </DropdownMenuTrigger>

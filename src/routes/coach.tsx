@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { takePendingText, takeShadow } from "@/lib/handoff";
 import { PRACTICE_DECK } from "@/lib/hebrew";
 import { assessRecording } from "@/lib/learning.functions";
+import { recordLearningEvent } from "@/lib/intelligence";
 import { alignReading } from "@/lib/practice";
 import { useActiveProfile } from "@/lib/profiles";
 import { earn } from "@/lib/progress";
@@ -166,12 +167,26 @@ function Coach() {
     rewarded.current.clear();
   };
 
-  const applyHeard = (heardList: string[]) => {
+  const applyHeard = (heardList: string[], aiUsed = false) => {
     const best = heardList.map((h) => alignReading(words, h)).sort((a, b) => b.filter(Boolean).length - a.filter(Boolean).length)[0] ?? [];
     setMarks((m) => ({ ...m, [i]: best }));
     const missed = words.filter((_, k) => !best[k]).map(normalizeWord).filter(Boolean);
     setHard((h) => [...new Set([...h, ...missed])]);
-    if (best.filter(Boolean).length / Math.max(1, words.length) >= GOOD && !rewarded.current.has(i)) {
+    const ratio = best.filter(Boolean).length / Math.max(1, words.length);
+    const pct = Math.round(ratio * 100);
+    recordLearningEvent({
+      profileId: profile.id,
+      targetLang: "he",
+      skill: "speaking",
+      eventKind: "attempt",
+      source: "coach",
+      score: pct,
+      passed: ratio >= GOOD,
+      itemId: `coach:${i}:${words.slice(0, 3).join("_")}`,
+      conditions: { mode: "reading", transcriptOnly: true, aiAssisted: aiUsed, hintUsed: shadow },
+      summary: sentence.slice(0, 60),
+    });
+    if (ratio >= GOOD && !rewarded.current.has(i)) {
       rewarded.current.add(i);
       earn(profile.id, "coach", 10);
       toast.success(t("კარგად წაიკითხე! +10 XP"));
@@ -242,7 +257,7 @@ function Coach() {
               setError(res.error);
             } else {
               setAssessment({ transcript: res.transcript, tip: res.tip });
-              if (res.transcript) applyHeard([res.transcript]);
+              if (res.transcript) applyHeard([res.transcript], true);
             }
           } catch {
             setError(t("ჩანაწერის შემოწმება ვერ მოხერხდა."));

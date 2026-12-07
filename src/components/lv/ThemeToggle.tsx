@@ -11,7 +11,7 @@ export function ThemeToggle() {
       aria-label={t("მუქი / ნათელი თემა")}
       title={t("მუქი / ნათელი თემა")}
       onClick={() => applyTheme(currentTheme() === "dark" ? "light" : "dark")}
-      className="press grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+      className="press grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:h-8 sm:w-8"
     >
       <Sun className="hidden h-4 w-4 dark:block" />
       <Moon className="h-4 w-4 dark:hidden" />

@@ -16,6 +16,7 @@ import { exchangeTopic, exchangeTranslate } from "@/lib/exchange.functions";
 import { lookupLocal } from "@/lib/dictionary";
 import { normalizeWord } from "@/lib/text";
 import { useT } from "@/lib/i18n";
+import { recordLearningEvent } from "@/lib/intelligence";
 import { useActiveProfile } from "@/lib/profiles";
 import { earn } from "@/lib/progress";
 import { cn } from "@/lib/utils";
@@ -135,6 +136,19 @@ function SessionBar({ m, p1, p2, pid, onEnd }: { m: XMatch; p1: XLang; p2: XLang
     if (localStorage.getItem(key)) return;
     localStorage.setItem(key, "1");
     earn(pid, "exchange", 30);
+    recordLearningEvent({
+      id: `intel_${key}`,
+      profileId: pid,
+      targetLang: p2,
+      skill: "pragmatic",
+      eventKind: "transfer",
+      source: "exchange",
+      score: 85,
+      passed: true,
+      itemId: m.id,
+      conditions: { mode: "conversation", novelContext: true },
+      summary: "ენის გაცვლის სესია დასრულდა",
+    });
     toast.success(t("სესია დასრულდა! +30 XP"));
     onEnd();
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -281,7 +295,29 @@ function Bubble({ msg, mine, myLang, pid, matchId }: { msg: XMessage; mine: bool
           </div>
         )}
       </div>
-      {fix && <CorrectDialog msg={msg} onClose={() => setFix(false)} onDone={() => { earn(pid, "correct", 5); toast.success(t("შესწორება გაიგზავნა! +5 XP")); void qc.invalidateQueries({ queryKey: qk.messages(matchId) }); }} />}
+      {fix && (
+        <CorrectDialog
+          msg={msg}
+          onClose={() => setFix(false)}
+          onDone={() => {
+            earn(pid, "correct", 5);
+            recordLearningEvent({
+              profileId: pid,
+              targetLang: myLang,
+              skill: "pragmatic",
+              eventKind: "attempt",
+              source: "exchange",
+              score: 80,
+              passed: true,
+              itemId: msg.id,
+              conditions: { mode: "conversation" },
+              summary: "პარტნიორის წინადადების შესწორება",
+            });
+            toast.success(t("შესწორება გაიგზავნა! +5 XP"));
+            void qc.invalidateQueries({ queryKey: qk.messages(matchId) });
+          }}
+        />
+      )}
     </li>
   );
 }

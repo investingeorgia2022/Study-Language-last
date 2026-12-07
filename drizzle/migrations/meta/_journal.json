@@ -36,6 +36,13 @@
       "when": 1796575695452,
       "tag": "0004_apply_imported_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796640000000,
+      "tag": "0005_life_to_lesson",
+      "breakpoints": true
     }
   ]
 }

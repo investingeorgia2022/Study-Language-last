@@ -1,12 +1,19 @@
 import { useT, translate } from "@/lib/i18n";
 import { usePinGuard } from "@/components/lv/PinGuard";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { Download, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/lib/auth";
+import { clearAllIntelligence, getIntelligencePrefs, getLearningEvents } from "@/lib/intelligence";
+import { deleteCloudIntelligence } from "@/lib/intelligence.functions";
+import { useActiveProfile } from "@/lib/profiles";
 import { setSettings, useSettings, type Settings } from "@/lib/settings";
 import { clearUnavailable } from "@/lib/translation-service";
+import { clearAllTutorData, getTutorMemories, getTutorPrefs, getTutorSessions } from "@/lib/tutor";
+import { deleteCloudTutorData } from "@/lib/tutor.functions";
 import { getVocab } from "@/lib/vocab";
 import { PalettePicker } from "@/components/lv/PalettePicker";
 
@@ -33,9 +40,27 @@ const TOGGLES: { key: keyof Pick<Settings, "aiConsent" | "historyConsent" | "sho
 function SettingsPage() {
   const t = useT();
   const s = useSettings();
+  const auth = useAuth();
+  const profile = useActiveProfile();
+  const runDeleteCloud = useServerFn(deleteCloudIntelligence);
+  const runDeleteCloudTutor = useServerFn(deleteCloudTutorData);
   const { guard, dialog } = usePinGuard();
   const exportData = () => {
-    const blob = new Blob([JSON.stringify({ settings: s, vocabulary: getVocab() }, null, 2)], { type: "application/json" });
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      settings: s,
+      vocabulary: getVocab(),
+      intelligence: {
+        preferences: getIntelligencePrefs(profile.id),
+        events: getLearningEvents(profile.id),
+      },
+      tutor: {
+        preferences: getTutorPrefs(profile.id),
+        memories: getTutorMemories(profile.id),
+        sessions: getTutorSessions(profile.id),
+      },
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "linguavision-data.json";
@@ -44,7 +69,22 @@ function SettingsPage() {
   };
   const deleteAll = () => {
     if (!confirm(t("წაიშალოს ყველა მონაცემი ამ ბრაუზერიდან?"))) return;
-    ["lv.vocab", "lv.history", "lv.settings"].forEach((k) => localStorage.removeItem(k));
+    [
+      "lv.vocab",
+      "lv.history",
+      "lv.settings",
+      "lv.intelligence.events.v1",
+      "lv.intelligence.prefs.v1",
+      "lv.tutor.memories.v1",
+      "lv.tutor.sessions.v1",
+      "lv.tutor.prefs.v1",
+    ].forEach((k) => localStorage.removeItem(k));
+    clearAllIntelligence();
+    clearAllTutorData();
+    if (auth.user) {
+      void runDeleteCloud({ data: {} }).catch(() => {});
+      void runDeleteCloudTutor({ data: {} }).catch(() => {});
+    }
     toast.success(t("მონაცემები წაიშალა"));
     window.location.reload();
   };

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftRight, BookMarked, BookOpen, Dumbbell, GraduationCap, Home, Library, MonitorSmartphone, ScanText, ScrollText, Settings2, Users } from "lucide-react";
+import { ArrowLeftRight, BookMarked, BookOpen, Brain, Dumbbell, GraduationCap, Home, Library, MonitorSmartphone, MoreHorizontal, ScanText, ScrollText, Settings2, Sparkles, Users } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useT } from "@/lib/i18n";
 import { LangSwitch } from "./LangSwitch";
 import { ThemeToggle } from "./ThemeToggle";
@@ -7,8 +8,10 @@ import { ThemeToggle } from "./ThemeToggle";
 const primaryLinks = [
   { to: "/", label: "მთავარი", icon: Home },
   { to: "/read", label: "კითხვა", icon: BookOpen },
+  { to: "/lesson", label: "გაკვეთილი", icon: Sparkles },
   { to: "/vocabulary", label: "ლექსიკონი", icon: Library },
   { to: "/practice", label: "პრაქტიკა", icon: Dumbbell },
+  { to: "/intelligence", label: "ინტელექტი", icon: Brain },
   { to: "/library", label: "ბიბლიოთეკა", icon: ScrollText },
   { to: "/teacher", label: "მასწავლებელი", icon: GraduationCap },
   { to: "/family", label: "ოჯახი", icon: Users },
@@ -24,8 +27,19 @@ const secondaryLinks = [
 
 const allLinks = [...primaryLinks, ...secondaryLinks];
 
-// On phones the bottom bar carries the main links; the top bar keeps the rest.
-const MOBILE = new Set<string>(["/scan", "/teacher", "/family", "/settings"]);
+// Compact mobile top bar shows quick Life-to-Lesson shortcut; secondary routes live in the overflow menu on phones.
+const MOBILE_DIRECT = new Set<string>(["/lesson"]);
+const MOBILE_MENU_LINKS = [
+  { to: "/intelligence", label: "ინტელექტი", icon: Brain },
+  { to: "/library", label: "ბიბლიოთეკა", icon: ScrollText },
+  { to: "/scan", label: "სკანირება", icon: ScanText },
+  { to: "/teacher", label: "მასწავლებელი", icon: GraduationCap },
+  { to: "/family", label: "ოჯახი", icon: Users },
+  { to: "/exchange", label: "გაცვლა", icon: ArrowLeftRight },
+  { to: "/screen", label: "ეკრანი", icon: MonitorSmartphone },
+  { to: "/settings", label: "პარამეტრები", icon: Settings2 },
+] as const;
+const TABLET_LINKS = new Set<string>(["/lesson", "/intelligence", "/scan", "/teacher", "/family", "/settings"]);
 
 export function SiteHeader() {
   const t = useT();
@@ -85,16 +99,16 @@ export function SiteHeader() {
 
       {/* Mobile & Tablet compact sticky top header (hidden on lg desktop) */}
       <header className="sticky top-0 z-40 border-b border-border bg-sidebar/90 backdrop-blur-xl lg:hidden">
-        <div className="mx-auto flex h-12 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
-          <Link to="/" className="flex shrink-0 items-center gap-2">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-12 sm:gap-3 sm:px-4">
+          <Link to="/" className="flex min-h-10 shrink-0 items-center gap-2">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gold font-display text-base font-extrabold text-primary-foreground shadow-glow">
               {t("ლ")}
             </span>
-            <span className="whitespace-nowrap font-display text-base font-semibold tracking-tight sm:text-lg">
+            <span className="whitespace-nowrap font-display text-[15px] font-semibold tracking-tight sm:text-lg">
               LinguaVision
             </span>
           </Link>
-          <nav className="flex min-w-0 items-center gap-0.5 sm:gap-1">
+          <nav className="flex min-w-0 items-center gap-1">
             {allLinks.map(({ to, label, icon: Icon }) => (
               <Link
                 key={to}
@@ -102,11 +116,31 @@ export function SiteHeader() {
                 aria-label={t(label)}
                 activeOptions={{ exact: to === "/" }}
                 title={t(label)}
-                className={`${MOBILE.has(to) ? "flex" : "hidden md:flex"} items-center gap-1.5 rounded-xl px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:text-primary`}
+                className={`${MOBILE_DIRECT.has(to) ? "grid" : TABLET_LINKS.has(to) ? "hidden sm:grid" : "hidden md:grid"} h-10 w-10 place-items-center rounded-xl text-sm text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:text-primary sm:h-9 sm:w-9`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
               </Link>
             ))}
+
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={t("მთავარი ნავიგაცია")}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground data-[state=open]:bg-secondary data-[state=open]:text-foreground sm:hidden"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-48 rounded-2xl glass p-1.5">
+                {MOBILE_MENU_LINKS.map(({ to, label, icon: Icon }) => (
+                  <DropdownMenuItem key={to} asChild className="cursor-pointer rounded-xl px-3 py-2.5">
+                    <Link to={to} className="flex items-center gap-3 text-sm font-medium">
+                      <Icon className="h-4 w-4 shrink-0 text-primary" />
+                      <span>{t(label)}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <LangSwitch />
             <ThemeToggle />
           </nav>

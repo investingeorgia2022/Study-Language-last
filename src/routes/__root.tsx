@@ -152,7 +152,7 @@ function RootComponent() {
       <LangProvider initial={uiLang}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SiteHeader />
-      <div className="min-h-screen pb-24 md:pb-0 lg:ps-60">
+      <div className="min-h-screen pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0 lg:ps-60">
         <Outlet />
       </div>
       <BottomNav />

@@ -7,6 +7,7 @@ import { Loader2, Search, ShieldCheck, Sparkles, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { analyzeRoot, type RootAnalysis } from "@/lib/ai.functions";
+import { recordLearningEvent } from "@/lib/intelligence";
 import { getActiveProfile } from "@/lib/profiles";
 import { learnRoot } from "@/lib/progress";
 import { ALEPH_BET, FINALS, FINAL_VALUE, GEMATRIA, LETTER_SAY, NIKUD, NIKUD_EXAMPLES, ROOTS, findRoot, plainHebrew, rootLabel } from "@/lib/hebrew";
@@ -27,7 +28,25 @@ export function Alphabet({ onEarn }: { onEarn: Earn }) {
   const open = (i: number) => {
     setSel(i);
     speak(LETTER_SAY[i] ?? "");
-    if (!seen.current.has(i)) { seen.current.add(i); onEarn("alphabet", 2); }
+    if (!seen.current.has(i)) {
+      seen.current.add(i);
+      onEarn("alphabet", 2);
+      const l = ALEPH_BET[i];
+      if (l) {
+        recordLearningEvent({
+          profileId: getActiveProfile().id,
+          targetLang: "he",
+          skill: "grammar",
+          eventKind: "exposure",
+          source: "alphabet",
+          score: null,
+          passed: null,
+          itemId: `letter:${l.char}`,
+          conditions: { aiAssisted: false },
+          summary: l.name,
+        });
+      }
+    }
   };
   return (
     <div>
@@ -107,13 +126,42 @@ export function Roots({ onEarn }: { onEarn: Earn }) {
     const q = text.trim();
     setInput(q); setQuery(q); setAi(null);
     const f = q ? findRoot(q) : null;
-    if (f) { reward(f.letters); learnRoot(getActiveProfile().id, f.letters); }
+    if (f) {
+      reward(f.letters);
+      learnRoot(getActiveProfile().id, f.letters);
+      recordLearningEvent({
+        profileId: getActiveProfile().id,
+        targetLang: "he",
+        skill: "grammar",
+        eventKind: "exposure",
+        source: "roots",
+        score: null,
+        passed: null,
+        itemId: `root:${f.letters}`,
+        conditions: { aiAssisted: false },
+        summary: f.letters,
+      });
+    }
   };
   const askAi = async () => {
     setBusy(true);
     const r = await ask({ data: { word: query } }).catch((): RootAnalysis => ({ root: null, meaning: "", family: [], error: "unavailable" }));
     setBusy(false); setAi(r);
-    if (r.root) reward(plainHebrew(r.root));
+    if (r.root) {
+      reward(plainHebrew(r.root));
+      recordLearningEvent({
+        profileId: getActiveProfile().id,
+        targetLang: "he",
+        skill: "grammar",
+        eventKind: "exposure",
+        source: "roots",
+        score: null,
+        passed: null,
+        itemId: `root:${plainHebrew(r.root)}`,
+        conditions: { aiAssisted: true },
+        summary: r.root,
+      });
+    }
   };
   return (
     <div>

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ALEPH_BET, FINALS, LETTER_SAY } from "@/lib/hebrew";
 import { useT } from "@/lib/i18n";
+import { recordLearningEvent } from "@/lib/intelligence";
 import { useActiveProfile } from "@/lib/profiles";
 import { earn } from "@/lib/progress";
 import { speak } from "@/lib/speech";
@@ -112,6 +113,18 @@ function Pad() {
     const r = traceScore(target.current, toMask(ctx.getImageData(0, 0, SIZE, SIZE).data, SIZE, SIZE));
     setResult(r);
     const key = `${style}|${letter}`;
+    recordLearningEvent({
+      profileId: profile.id,
+      targetLang: "he",
+      skill: "writing",
+      eventKind: "attempt",
+      source: "write",
+      score: r.score,
+      passed: r.score >= TRACE_PASS,
+      itemId: `trace:${key}`,
+      conditions: { mode: "tracing", hintUsed: hint, aiAssisted: false },
+      summary: letter,
+    });
     if (r.score >= TRACE_PASS && !rewarded.current.has(key)) {
       rewarded.current.add(key);
       earn(profile.id, "write", 5);

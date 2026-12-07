@@ -3,8 +3,10 @@ import { useT } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Check, Eraser, Eye, Mic, RotateCcw, Square, Trophy, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { recordLearningEvent } from "@/lib/intelligence";
 import type { DeckCard } from "@/lib/hebrew";
 import { makeChoice, makeCloze, scramble, shuffle, similarity } from "@/lib/practice";
+import { getActiveProfile } from "@/lib/profiles";
 import type { Activity } from "@/lib/progress";
 import { canListen, canSpeak, listenOnce, speak } from "@/lib/speech";
 import { sayWord } from "@/lib/voice";
@@ -97,11 +99,31 @@ function QuizCard({ item, hit, next, cards, reverse, onEarn }: Ctx & { cards: { 
   const t = useT();
   const [q] = useState(() => makeChoice({ word: item.pointed, meaning: item.meaning }, cards, reverse));
   const [picked, setPicked] = useState<string | null>(null);
+  const startedAt = useRef(Date.now());
   const pick = (o: string) => {
     if (picked) return;
     setPicked(o);
-    if (o === q.answer) hit();
-    onEarn("quiz", o === q.answer ? 10 : 0);
+    const ok = o === q.answer;
+    if (ok) hit();
+    onEarn("quiz", ok ? 10 : 0);
+    recordLearningEvent({
+      profileId: getActiveProfile().id,
+      targetLang: "he",
+      skill: "vocabulary",
+      eventKind: "attempt",
+      source: "practice",
+      score: ok ? 100 : 0,
+      passed: ok,
+      itemId: `quiz:${item.word}`,
+      conditions: {
+        mode: reverse ? "recall" : "recognition",
+        durationMs: Date.now() - startedAt.current,
+        hintUsed: false,
+        retries: 0,
+        aiAssisted: false,
+      },
+      summary: item.word,
+    });
   };
   return (
     <div>
@@ -130,15 +152,74 @@ function ScrambleCard({ item, hit, next, onEarn }: Ctx & { onEarn: ExerciseProps
   const [tiles] = useState(() => scramble(item.word));
   const [order, setOrder] = useState<number[]>([]);
   const [state, setState] = useState<"play" | "ok" | "bad" | "shown">("play");
+  const retries = useRef(0);
+  const startedAt = useRef(Date.now());
   const place = (i: number) => {
     if (state !== "play" || order.includes(i)) return;
     const nextOrder = [...order, i];
     setOrder(nextOrder);
     if (nextOrder.length < tiles.length) return;
-    if (nextOrder.map((n) => tiles[n]).join("") === item.word) { setState("ok"); hit(); onEarn("scramble", 15); }
-    else setState("bad");
+    if (nextOrder.map((n) => tiles[n]).join("") === item.word) {
+      setState("ok");
+      hit();
+      onEarn("scramble", 15);
+      recordLearningEvent({
+        profileId: getActiveProfile().id,
+        targetLang: "he",
+        skill: "vocabulary",
+        eventKind: "attempt",
+        source: "practice",
+        score: retries.current > 0 ? 75 : 100,
+        passed: true,
+        itemId: `scramble:${item.word}`,
+        conditions: {
+          mode: "scramble",
+          retries: retries.current,
+          durationMs: Date.now() - startedAt.current,
+          hintUsed: false,
+          aiAssisted: false,
+        },
+        summary: item.word,
+      });
+    } else {
+      retries.current += 1;
+      setState("bad");
+      recordLearningEvent({
+        profileId: getActiveProfile().id,
+        targetLang: "he",
+        skill: "vocabulary",
+        eventKind: "attempt",
+        source: "practice",
+        score: 0,
+        passed: false,
+        itemId: `scramble:${item.word}`,
+        conditions: {
+          mode: "scramble",
+          retries: retries.current,
+          durationMs: Date.now() - startedAt.current,
+          hintUsed: false,
+          aiAssisted: false,
+        },
+        summary: item.word,
+      });
+    }
   };
   const clear = () => { setOrder([]); setState("play"); };
+  const revealAnswer = () => {
+    setState("shown");
+    recordLearningEvent({
+      profileId: getActiveProfile().id,
+      targetLang: "he",
+      skill: "vocabulary",
+      eventKind: "attempt",
+      source: "practice",
+      score: 20,
+      passed: false,
+      itemId: `scramble:${item.word}`,
+      conditions: { mode: "scramble", hintUsed: true, retries: retries.current, aiAssisted: false },
+      summary: item.word,
+    });
+  };
   const finished = state === "ok" || state === "shown";
   return (
     <div>
@@ -161,7 +242,7 @@ function ScrambleCard({ item, hit, next, onEarn }: Ctx & { onEarn: ExerciseProps
       {state === "bad" && <Verdict ok={false}>{t("ჯერ არა — სცადე ხელახლა.")}</Verdict>}
       <div className="mt-4 flex flex-wrap gap-2">
         {!finished && <Button variant="outline" className="rounded-full" onClick={clear} disabled={order.length === 0}><Eraser /> {t("გასუფთავება")}</Button>}
-        {!finished && <Button variant="ghost" className="rounded-full" onClick={() => setState("shown")}><Eye /> {t("პასუხის ჩვენება")}</Button>}
+        {!finished && <Button variant="ghost" className="rounded-full" onClick={revealAnswer}><Eye /> {t("პასუხის ჩვენება")}</Button>}
         {finished && <SpeakBtn text={item.word} />}
         {finished && <Button className="rounded-full bg-gold" onClick={next}>{t("შემდეგი")} <ArrowRight className="rtl:-scale-x-100" /></Button>}
       </div>
@@ -179,13 +260,34 @@ function ClozeCard({ item, hit, next, cards, onEarn }: Ctx & { cards: { word: st
   const t = useT();
   const [q] = useState(() => makeChoice({ word: item.word, meaning: item.meaning }, cards, true));
   const [picked, setPicked] = useState<string | null>(null);
+  const startedAt = useRef(Date.now());
   const gap = makeCloze(item);
   if (!gap) return null;
   const pick = (o: string) => {
     if (picked) return;
     setPicked(o);
-    if (o === q.answer) hit();
-    onEarn("cloze", o === q.answer ? 10 : 0);
+    const ok = o === q.answer;
+    if (ok) hit();
+    onEarn("cloze", ok ? 10 : 0);
+    recordLearningEvent({
+      profileId: getActiveProfile().id,
+      targetLang: "he",
+      skill: "grammar",
+      eventKind: "transfer",
+      source: "practice",
+      score: ok ? 100 : 0,
+      passed: ok,
+      itemId: `cloze:${item.word}`,
+      conditions: {
+        mode: "cloze",
+        novelContext: true,
+        durationMs: Date.now() - startedAt.current,
+        hintUsed: false,
+        retries: 0,
+        aiAssisted: false,
+      },
+      summary: item.word,
+    });
   };
   return (
     <div>
@@ -244,6 +346,18 @@ function PronounceCard({ item, hit, next, onEarn }: Ctx & { onEarn: ExerciseProp
       if (!best) return;
       setResult(best);
       if (best.score >= PASS_SCORE && !passed.current) { passed.current = true; hit(); onEarn("pronounce", 10); }
+      recordLearningEvent({
+        profileId: getActiveProfile().id,
+        targetLang: "he",
+        skill: "speaking",
+        eventKind: "attempt",
+        source: "practice",
+        score: best.score,
+        passed: best.score >= PASS_SCORE,
+        itemId: `speak:${item.word}`,
+        conditions: { transcriptOnly: true, aiAssisted: false, mode: "recall" },
+        summary: item.word,
+      });
     });
   };
   const cancel = () => { stop.current?.(); setListening(false); };

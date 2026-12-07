@@ -68,7 +68,7 @@ function configureCanvasTexture(canvas: HTMLCanvasElement, anisotropy: number, s
   return tex;
 }
 
-/** Deterministic 2D value noise for organic bathymetry & continental topography. */
+/** Deterministic 2D value noise for crisp brushed-metal grain & fine mountain ridge relief. */
 function hash2(ix: number, iy: number): number {
   const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
   return n - Math.floor(n);
@@ -90,25 +90,31 @@ function smoothNoise(x: number, y: number, periodX: number): number {
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
-function fbm(u: number, v: number): number {
+/**
+ * Fine-scale ridged topography (highlands & mountain veins without large cloudy blobs).
+ */
+function fineRidgeFbm(u: number, v: number): number {
   let sum = 0;
   let amp = 0.52;
-  let freq = 6;
+  let freq = 20;
   for (let o = 0; o < 4; o++) {
-    sum += amp * smoothNoise(u * freq, v * (freq * 0.5), freq);
+    const raw = smoothNoise(u * freq, v * (freq * 0.5), freq);
+    const ridge = 1.0 - Math.abs(raw * 2.0 - 1.0);
+    sum += amp * ridge * ridge;
     freq *= 2;
-    amp *= 0.5;
+    amp *= 0.48;
   }
   return sum;
 }
 
 /**
  * Generates synchronized procedural PBR Earth maps:
- * - Albedo (`map`, sRGB): deep navy-blue oceans with subtle bathymetry & brushed metallic champagne-gold continents
- * - Tangent-space Sobel `normalMap` (linear): realistic coastal bevels + organic terrain relief
- * - `roughnessMap` (linear): calibrated ocean sheen vs brushed metallic land
- * - `metalnessMap` (linear): non-metallic oceans vs brushed gold landmasses
- * - `emissiveMap` (sRGB): subtle restrained coastal & linguistic-hub illumination
+ * - Albedo (`map`, sRGB): deep midnight-navy oceans & refined brushed champagne-gold continents
+ *   with crisp mountain ridge relief and zero large cloudy blobs
+ * - Tangent-space Sobel `normalMap` (linear): sharp coastal bevels & fine terrain relief
+ * - `roughnessMap` (linear): balanced ocean sheen vs satin brushed-gold continents
+ * - `metalnessMap` (linear): dielectric navy water vs champagne-gold alloy continents
+ * - `emissiveMap` (sRGB): subtle coastline rim & linguistic hub highlights
  */
 export function createProceduralEarthTextures(options: {
   lightweight: boolean;
@@ -118,7 +124,7 @@ export function createProceduralEarthTextures(options: {
   const height = options.lightweight ? 512 : 1024;
   const scale = width / 2048;
 
-  // Build clean land-vs-sea mask canvas first so pixel terrain & normal map align 1:1
+  // Build crisp land-vs-sea mask canvas so terrain & PBR maps align 1:1
   const maskCanvas = makeCanvas(width, height);
   const mCtx = maskCanvas.getContext("2d")!;
   mCtx.fillStyle = "#000000";
@@ -129,72 +135,115 @@ export function createProceduralEarthTextures(options: {
   drawPolygons(mCtx, INLAND_SEAS, width, height);
   const maskPixels = mCtx.getImageData(0, 0, width, height).data;
 
-  // Also compute soft blurred shelf/edge distance map using downscaled canvas
+  // Tight coastal shelf distance blur (4px at 2048w) so narrow straits/seas stay sharp
   const shelfCanvas = makeCanvas(width, height);
   const sCtx = shelfCanvas.getContext("2d")!;
   sCtx.fillStyle = "#000000";
   sCtx.fillRect(0, 0, width, height);
-  sCtx.filter = `blur(${Math.max(3, Math.round(7 * scale))}px)`;
+  sCtx.filter = `blur(${Math.max(2, Math.round(4.5 * scale))}px)`;
   sCtx.drawImage(maskCanvas, 0, 0);
   sCtx.filter = "none";
   const shelfPixels = sCtx.getImageData(0, 0, width, height).data;
 
-  // 1. Albedo & Elevation Heightfield buffers
+  // 1. Albedo, Roughness, Metalness, and Elevation Heightfield buffers
   const albedoCanvas = makeCanvas(width, height);
   const ctx = albedoCanvas.getContext("2d")!;
   const albedoImg = ctx.createImageData(width, height);
   const aData = albedoImg.data;
+
+  const roughCanvas = makeCanvas(width, height);
+  const rCtx = roughCanvas.getContext("2d")!;
+  const roughImg = rCtx.createImageData(width, height);
+  const rData = roughImg.data;
+
+  const metalCanvas = makeCanvas(width, height);
+  const metCtx = metalCanvas.getContext("2d")!;
+  const metalImg = metCtx.createImageData(width, height);
+  const metData = metalImg.data;
+
   const heightField = new Float32Array(width * height);
 
   for (let y = 0; y < height; y++) {
     const v = y / height;
-    const latFactor = Math.sin(v * Math.PI); // 1 at equator, 0 at poles
+    const latFactor = Math.sin(v * Math.PI);
     for (let x = 0; x < width; x++) {
       const idx = y * width + x;
       const p4 = idx * 4;
       const u = x / width;
       const land = (maskPixels[p4] ?? 0) / 255;
       const shelf = (shelfPixels[p4] ?? 0) / 255;
-      const n = fbm(u, v);
+      const ridge = fineRidgeFbm(u, v);
+      // Anisotropic fine brushed-metal grain (horizontal directional hairline streaks)
+      const grain = smoothNoise(u * 220, v * 460, 220);
 
       if (land > 0.45) {
-        // Brushed metallic champagne-gold continent with organic topographic shading
-        const interiorRidge = Math.max(0, n - 0.35) * 1.45;
-        const coastalRim = Math.max(0, 1 - Math.abs(shelf - 0.5) * 3.2);
-        const shade = 0.72 + interiorRidge * 0.42 + coastalRim * 0.16;
+        // Uniformly refined satin champagne-gold with crisp mountain ridge veins & brushed metal grain
+        const relief = Math.max(0, ridge - 0.36) * 0.65;
+        const coastalBevel = Math.max(0, 1 - Math.abs(shelf - 0.5) * 3.4);
+        const brush = (grain - 0.5) * 0.045;
+        const shade = 0.94 + relief * 0.14 + coastalBevel * 0.07 + brush;
 
-        // Warm champagne gold gradient: #9E804B -> #DEC082 -> #EFE0B8
-        const r = Math.min(255, Math.round((168 + interiorRidge * 54 + coastalRim * 22) * shade));
-        const g = Math.min(255, Math.round((137 + interiorRidge * 44 + coastalRim * 20) * shade));
-        const b = Math.min(255, Math.round((82 + interiorRidge * 28 + coastalRim * 16) * shade));
+        const r = Math.min(222, Math.round((176 + relief * 24 + coastalBevel * 14) * shade));
+        const g = Math.min(186, Math.round((145 + relief * 20 + coastalBevel * 12) * shade));
+        const b = Math.min(120, Math.round((86 + relief * 13 + coastalBevel * 8) * shade));
         aData[p4] = r;
         aData[p4 + 1] = g;
         aData[p4 + 2] = b;
         aData[p4 + 3] = 255;
 
-        heightField[idx] = 0.42 + interiorRidge * 0.52 + coastalRim * 0.12;
+        // Calibrated brushed satin-gold roughness (0.35 - 0.44) prevents blown-out specular glare
+        const roughByte = Math.max(82, Math.min(118, Math.round((0.41 - relief * 0.05 - coastalBevel * 0.04 + brush * 0.35) * 255)));
+        rData[p4] = roughByte;
+        rData[p4 + 1] = roughByte;
+        rData[p4 + 2] = roughByte;
+        rData[p4 + 3] = 255;
+
+        // Rich metallic champagne-gold alloy (0.76 – 0.86)
+        const metalByte = Math.max(190, Math.min(224, Math.round((0.78 + coastalBevel * 0.06 + relief * 0.03) * 255)));
+        metData[p4] = metalByte;
+        metData[p4 + 1] = metalByte;
+        metData[p4 + 2] = metalByte;
+        metData[p4 + 3] = 255;
+
+        heightField[idx] = 0.46 + relief * 0.46 + coastalBevel * 0.14 + grain * 0.025;
       } else {
-        // Deep elegant midnight navy-blue ocean with subtle continental shelf & bathymetry
-        const shelfGlow = Math.pow(shelf, 1.35) * 0.75;
-        const depthVar = (n - 0.5) * 14;
-        const r = Math.max(5, Math.min(48, Math.round(7 + shelfGlow * 22 + latFactor * 3 + depthVar * 0.4)));
-        const g = Math.max(12, Math.min(82, Math.round(18 + shelfGlow * 42 + latFactor * 7 + depthVar * 0.6)));
-        const b = Math.max(26, Math.min(130, Math.round(40 + shelfGlow * 66 + latFactor * 14 + depthVar)));
+        // Deep midnight navy-blue ocean with nuanced coastal shelves & subtle bathymetry
+        const shelfGlow = Math.pow(shelf, 1.5) * 0.78;
+        const depthVar = (ridge - 0.45) * 9 + (grain - 0.5) * 3;
+        const r = Math.max(4, Math.min(40, Math.round(5 + shelfGlow * 18 + latFactor * 3 + depthVar * 0.3)));
+        const g = Math.max(10, Math.min(72, Math.round(14 + shelfGlow * 36 + latFactor * 7 + depthVar * 0.5)));
+        const b = Math.max(24, Math.min(118, Math.round(35 + shelfGlow * 58 + latFactor * 13 + depthVar * 0.85)));
         aData[p4] = r;
         aData[p4 + 1] = g;
         aData[p4 + 2] = b;
         aData[p4 + 3] = 255;
 
-        heightField[idx] = 0.04 + n * 0.06 + shelfGlow * 0.08;
+        // Smooth satin-gloss ocean reflections (0.28 - 0.34)
+        const oceanRough = Math.max(68, Math.min(92, Math.round((0.31 - shelfGlow * 0.04 + (grain - 0.5) * 0.03) * 255)));
+        rData[p4] = oceanRough;
+        rData[p4 + 1] = oceanRough;
+        rData[p4 + 2] = oceanRough;
+        rData[p4 + 3] = 255;
+
+        // Dielectric water
+        const oceanMetal = 14;
+        metData[p4] = oceanMetal;
+        metData[p4 + 1] = oceanMetal;
+        metData[p4 + 2] = oceanMetal;
+        metData[p4 + 3] = 255;
+
+        heightField[idx] = 0.03 + ridge * 0.04 + shelfGlow * 0.08 + grain * 0.01;
       }
     }
   }
   ctx.putImageData(albedoImg, 0, 0);
+  rCtx.putImageData(roughImg, 0, 0);
+  metCtx.putImageData(metalImg, 0, 0);
 
   // Subtle cartographic graticule lines over ocean
   ctx.save();
-  ctx.strokeStyle = "rgba(232, 199, 131, 0.055)";
-  ctx.lineWidth = Math.max(0.7, 1 * scale);
+  ctx.strokeStyle = "rgba(232, 199, 131, 0.04)";
+  ctx.lineWidth = Math.max(0.55, 0.8 * scale);
   for (let lon = -150; lon <= 180; lon += 30) {
     const gx = ((lon + 180) / 360) * width;
     ctx.beginPath();
@@ -211,25 +260,41 @@ export function createProceduralEarthTextures(options: {
   }
   ctx.restore();
 
-  // Crisp illuminated champagne-gold coastlines + inland sea edges
+  // Crisp, fine champagne-gold coastlines & inland seas (thin enough to preserve narrow Adriatic/Aegean/Bosphorus)
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  ctx.strokeStyle = "rgba(248, 229, 180, 0.78)";
-  ctx.lineWidth = Math.max(0.9, 1.45 * scale);
+  ctx.strokeStyle = "rgba(244, 223, 172, 0.72)";
+  ctx.lineWidth = Math.max(0.7, 1.15 * scale);
   strokePolygons(ctx, CONTINENT_POLYGONS, width, height);
   strokePolygons(ctx, INLAND_SEAS, width, height);
   ctx.restore();
 
-  // Subtle golden glow on primary linguistic hubs
+  rCtx.save();
+  rCtx.strokeStyle = "#404040";
+  rCtx.lineWidth = Math.max(0.85, 1.5 * scale);
+  rCtx.lineJoin = "round";
+  strokePolygons(rCtx, CONTINENT_POLYGONS, width, height);
+  strokePolygons(rCtx, INLAND_SEAS, width, height);
+  rCtx.restore();
+
+  metCtx.save();
+  metCtx.strokeStyle = "#E4E4E4";
+  metCtx.lineWidth = Math.max(0.85, 1.6 * scale);
+  metCtx.lineJoin = "round";
+  strokePolygons(metCtx, CONTINENT_POLYGONS, width, height);
+  strokePolygons(metCtx, INLAND_SEAS, width, height);
+  metCtx.restore();
+
+  // Subtle pinpoint golden glow at primary linguistic hubs
   for (const hub of LINGUISTIC_HUBS) {
     if (!hub.primary) continue;
     const hx = ((hub.lon + 180) / 360) * width;
     const hy = ((90 - hub.lat) / 180) * height;
-    const hr = 18 * scale;
+    const hr = 14 * scale;
     const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr);
     hg.addColorStop(0, "rgba(255, 246, 214, 0.92)");
-    hg.addColorStop(0.45, "rgba(232, 199, 131, 0.35)");
+    hg.addColorStop(0.45, "rgba(232, 199, 131, 0.32)");
     hg.addColorStop(1, "rgba(232, 199, 131, 0)");
     ctx.fillStyle = hg;
     ctx.beginPath();
@@ -239,7 +304,7 @@ export function createProceduralEarthTextures(options: {
 
   // 2. Sobel Tangent-Space Normal Map from heightField (linear)
   const normalData = new Uint8Array(width * height * 4);
-  const strength = options.lightweight ? 3.2 : 4.6;
+  const strength = options.lightweight ? 3.0 : 4.2;
   for (let y = 0; y < height; y++) {
     const ym1 = Math.max(0, y - 1);
     const yp1 = Math.min(height - 1, y + 1);
@@ -283,52 +348,24 @@ export function createProceduralEarthTextures(options: {
   normalMap.anisotropy = Math.max(1, Math.min(8, options.anisotropy));
   normalMap.needsUpdate = true;
 
-  // 3. Roughness Map (Oceans satin-glossy ~0.34, Brushed Gold Continents ~0.32, Coastlines ~0.20)
-  const roughCanvas = makeCanvas(width, height);
-  const rCtx = roughCanvas.getContext("2d")!;
-  rCtx.fillStyle = "#5A5A5A"; // ~0.35 ocean sheen
-  rCtx.fillRect(0, 0, width, height);
-  rCtx.fillStyle = "#525252"; // ~0.32 brushed metallic continents
-  drawPolygons(rCtx, CONTINENT_POLYGONS, width, height);
-  rCtx.fillStyle = "#5A5A5A";
-  drawPolygons(rCtx, INLAND_SEAS, width, height);
-  rCtx.strokeStyle = "#323232"; // ~0.20 crisp metallic shoreline highlights
-  rCtx.lineWidth = Math.max(1.2, 2.2 * scale);
-  rCtx.lineJoin = "round";
-  strokePolygons(rCtx, CONTINENT_POLYGONS, width, height);
-
-  // 4. Metalness Map (Oceans low ~0.08 so blue stays deep; Continents high brushed gold ~0.78)
-  const metalCanvas = makeCanvas(width, height);
-  const metCtx = metalCanvas.getContext("2d")!;
-  metCtx.fillStyle = "#141414"; // 0.08 ocean metalness
-  metCtx.fillRect(0, 0, width, height);
-  metCtx.fillStyle = "#C7C7C7"; // 0.78 brushed gold continents
-  drawPolygons(metCtx, CONTINENT_POLYGONS, width, height);
-  metCtx.fillStyle = "#141414";
-  drawPolygons(metCtx, INLAND_SEAS, width, height);
-  metCtx.strokeStyle = "#E6E6E6"; // 0.90 gold coastline rim
-  metCtx.lineWidth = Math.max(1.2, 2.4 * scale);
-  metCtx.lineJoin = "round";
-  strokePolygons(metCtx, CONTINENT_POLYGONS, width, height);
-
-  // 5. Emissive Map (Very restrained golden coastal rim & hub glow for natural night side)
+  // 3. Emissive Map (Restrained coastline definition & hub beacons)
   const emissiveCanvas = makeCanvas(width, height);
   const eCtx = emissiveCanvas.getContext("2d")!;
   eCtx.fillStyle = "#000000";
   eCtx.fillRect(0, 0, width, height);
   eCtx.lineJoin = "round";
-  eCtx.strokeStyle = "rgba(218, 182, 108, 0.36)";
-  eCtx.lineWidth = Math.max(1, 1.6 * scale);
+  eCtx.strokeStyle = "rgba(218, 182, 108, 0.2)";
+  eCtx.lineWidth = Math.max(0.75, 1.15 * scale);
   strokePolygons(eCtx, CONTINENT_POLYGONS, width, height);
   strokePolygons(eCtx, INLAND_SEAS, width, height);
 
   for (const hub of LINGUISTIC_HUBS) {
     const hx = ((hub.lon + 180) / 360) * width;
     const hy = ((90 - hub.lat) / 180) * height;
-    const hr = (hub.primary ? 20 : 10) * scale;
+    const hr = (hub.primary ? 16 : 8) * scale;
     const hg = eCtx.createRadialGradient(hx, hy, 0, hx, hy, hr);
-    hg.addColorStop(0, "rgba(255, 240, 198, 0.92)");
-    hg.addColorStop(0.45, "rgba(232, 199, 131, 0.4)");
+    hg.addColorStop(0, "rgba(255, 240, 198, 0.85)");
+    hg.addColorStop(0.45, "rgba(232, 199, 131, 0.3)");
     hg.addColorStop(1, "rgba(0, 0, 0, 0)");
     eCtx.fillStyle = hg;
     eCtx.beginPath();

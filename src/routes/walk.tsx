@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PRACTICE_DECK } from "@/lib/hebrew";
 import { translate, useT, useUiLang } from "@/lib/i18n";
 import { shuffle } from "@/lib/practice";
+import { recordLearningEvent } from "@/lib/intelligence";
 import { useActiveProfile } from "@/lib/profiles";
 import { earn } from "@/lib/progress";
 import { useSettings } from "@/lib/settings";
@@ -121,7 +122,19 @@ function Walk() {
       const ok = judgeWalk(said, task);
       setHeard(said[0] ?? "");
       setScore((s) => ({ right: s.right + (ok ? 1 : 0), total: s.total + 1 }));
-      if (task.vocabId) grade(task.vocabId, ok ? 4 : 2);
+      if (task.vocabId) grade(task.vocabId, ok ? 4 : 2, { mode: "recall", source: "walk" });
+      recordLearningEvent({
+        profileId: profile.id,
+        targetLang: "he",
+        skill: "listening",
+        eventKind: task.kind === "sentence" ? "transfer" : "attempt",
+        source: "walk",
+        score: ok ? 100 : 0,
+        passed: ok,
+        itemId: `walk:${task.expect}`,
+        conditions: { mode: "listening", novelContext: task.kind === "sentence", aiAssisted: false },
+        summary: task.expect,
+      });
       if (ok) earn(profile.id, "walk", task.kind === "sentence" ? 10 : 5);
       setPhase(ok ? "right" : "wrong");
       if (ok) {

@@ -1,7 +1,7 @@
 import { useT, translate } from "@/lib/i18n";
 import { createFileRoute, Link, ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
-import { ArrowRight, AudioLines, BarChart3, BookOpen, BookOpenText, Brain, CheckCircle2, Clock, Dumbbell, Eye, Flame, Library, ShieldCheck, Trophy, UserRound, WifiOff } from "lucide-react";
+import { ArrowRight, AudioLines, BarChart3, BookOpen, BookOpenText, Brain, CheckCircle2, Clock, Dumbbell, Eye, Flame, Library, ShieldCheck, Sparkles, Trophy, UserRound, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { today, useActiveProfile } from "@/lib/profiles";
 import { dailyGoals, level, streak, useProgress } from "@/lib/progress";
@@ -40,28 +40,27 @@ function Index() {
   return (
     <main className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--primary)_10%,transparent),transparent_58%)]" />
-      <section className="relative mx-auto grid max-w-6xl items-center gap-4 px-4 pt-4 pb-6 sm:gap-7 sm:px-6 sm:pt-8 sm:pb-10 md:grid-cols-2 md:gap-8 md:pt-14 md:pb-16">
+      <section className="relative mx-auto grid max-w-6xl items-center gap-5 px-4 pt-5 pb-8 sm:gap-7 sm:px-6 sm:pt-8 sm:pb-12 md:grid-cols-2 md:gap-8 md:pt-14 md:pb-16">
         <div className="relative z-10 min-w-0 text-center md:text-start">
-          <p className="mb-2.5 inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-secondary/70 px-3 py-1 text-[11px] font-medium text-muted-foreground sm:mb-4 sm:px-3.5 sm:py-1.5 sm:text-xs">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-verified" />
-            <span className="truncate">{t("עברית → ქართული · English → ქართული")}</span>
+          <p className="mb-3 inline-flex max-w-full items-center gap-2 border-b border-primary/25 pb-1.5 text-xs font-medium tracking-wide text-muted-foreground sm:mb-4">
+            <span>{t("עברית → ქართული · English → ქართული")}</span>
           </p>
-          <h1 className="font-display text-[1.85rem] font-extrabold leading-[1.12] tracking-tight sm:text-5xl md:text-6xl">
+          <h1 className="font-display text-[2rem] font-extrabold leading-[1.1] tracking-tight text-balance sm:text-5xl md:text-6xl">
             {t("კითხულობ —")} <span className="text-gold">{t("გესმის.")}</span>
           </h1>
-          <p className="mx-auto mt-2.5 max-w-lg text-sm leading-relaxed text-muted-foreground sm:mt-4 sm:text-lg md:mx-0">
+          <p className="mx-auto mt-3 max-w-lg text-[15px] leading-relaxed text-muted-foreground sm:mt-4 sm:text-lg md:mx-0">
             {t("ჩასვი ებრაული, ინგლისური ან ქართული ტექსტი. LinguaVision თითოეული სიტყვის თარგმანს აჩვენებს მის ზემოთ, სანამ კითხულობ.")}
           </p>
-          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:flex-row sm:justify-center sm:gap-3 md:justify-start">
-            <Button asChild size="lg" className="h-10 w-full rounded-xl bg-gold px-3 text-xs text-primary-foreground shadow-glow sm:h-11 sm:w-auto sm:px-6 sm:text-sm">
-              <Link to="/read" className="truncate">{t("დაიწყე კითხვა")} <ArrowRight className="shrink-0 rtl:-scale-x-100" /></Link>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:mt-7 sm:gap-3 md:justify-start">
+            <Button asChild size="lg" className="min-h-11 rounded-xl bg-gold px-5 text-sm font-medium text-primary-foreground shadow-glow">
+              <Link to="/read">{t("დაიწყე კითხვა")} <ArrowRight className="shrink-0 rtl:-scale-x-100" /></Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="h-10 w-full rounded-xl px-3 text-xs sm:h-11 sm:w-auto sm:px-6 sm:text-sm">
-              <Link to="/vocabulary" className="truncate">{t("ჩემი ლექსიკონი")}</Link>
+            <Button asChild size="lg" variant="outline" className="min-h-11 rounded-xl px-5 text-sm font-medium">
+              <Link to="/vocabulary">{t("ჩემი ლექსიკონი")}</Link>
             </Button>
           </div>
         </div>
-        <div className="relative h-[280px] min-[390px]:h-[310px] w-full min-w-0 sm:h-[400px] md:h-[480px]">
+        <div className="relative h-[290px] min-[390px]:h-[325px] w-full min-w-0 sm:h-[400px] md:h-[480px]">
           <ClientOnly fallback={<div className="h-full w-full rounded-3xl bg-card/30" />}>
             <Suspense fallback={<div className="h-full w-full rounded-3xl bg-card/30" />}>
               <Hero3D />
@@ -70,14 +69,14 @@ function Index() {
         </div>
       </section>
 
-      <section aria-label={t("სწავლის პანელი")} className="relative mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+      <section aria-label={t("სწავლის პანელი")} className="relative mx-auto max-w-6xl px-4 pb-10 sm:px-6 sm:pb-12">
         <ClientOnly fallback={<div aria-busy="true" className="h-64 rounded-3xl luxury-card opacity-60" />}>
           <DashboardCommandCenter />
         </ClientOnly>
       </section>
 
-      <section className="relative mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-        <div className="mb-10 rounded-3xl luxury-card p-6 md:p-10">
+      <section className="relative mx-auto max-w-6xl px-4 pb-10 sm:px-6 sm:pb-16">
+        <div className="mb-8 rounded-3xl luxury-card p-5 pt-7 sm:mb-10 sm:p-6 md:p-10">
           <p className="mb-6 text-xs font-medium uppercase tracking-wider text-subtle">{t("ასე გამოიყურება:")}</p>
           <p dir="rtl" className="text-center font-read text-3xl leading-[2.6] md:text-4xl">
             בְּרֵאשִׁית{" "}
@@ -138,7 +137,7 @@ function DashboardCommandCenter() {
   return (
     <div className="space-y-5">
       {/* Command Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl luxury-card px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl luxury-card px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wider text-subtle">{t("სწავლის პანელი")}</p>
           <p className="mt-0.5 truncate font-display text-lg font-semibold text-foreground sm:text-xl">
@@ -146,11 +145,23 @@ function DashboardCommandCenter() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-muted-foreground">
+          <span className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-muted-foreground">
             <span>עברית / EN →</span>
             <span className="text-primary font-semibold">{TARGET_LABEL[settings.target]}</span>
           </span>
-          <Button asChild size="sm" variant="outline" className="rounded-xl">
+          <Button asChild size="sm" variant="outline" className="min-h-10 rounded-xl px-3 sm:min-h-9">
+            <Link to="/intelligence">
+              <Brain className="h-3.5 w-3.5 text-primary" />
+              <span>{t("ინტელექტი")}</span>
+            </Link>
+          </Button>
+          <Button asChild size="sm" variant="outline" className="min-h-10 rounded-xl px-3 sm:min-h-9">
+            <Link to="/lesson">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <span>{t("ცხოვრებიდან გაკვეთილამდე")}</span>
+            </Link>
+          </Button>
+          <Button asChild size="sm" variant="outline" className="min-h-10 rounded-xl px-3 sm:min-h-9">
             <Link to="/family">
               <UserRound className="h-3.5 w-3.5 text-primary" />
               <span>{t("პროფილი")}</span>
@@ -235,7 +246,7 @@ function DashboardCommandCenter() {
               </p>
             )}
           </div>
-          <Button asChild className="shrink-0 rounded-xl bg-gold text-primary-foreground shadow-glow">
+          <Button asChild className="min-h-11 shrink-0 rounded-xl bg-gold px-4 text-primary-foreground shadow-glow sm:min-h-10">
             <Link to="/read">
               <BookOpen className="h-4 w-4" />
               <span>{history?.text ? t("კითხვის გაგრძელება") : t("დაიწყე კითხვა")}</span>
@@ -250,7 +261,7 @@ function DashboardCommandCenter() {
               <Link
                 key={to}
                 to={to}
-                className="press flex items-center gap-2.5 rounded-xl border border-border bg-secondary/70 px-3.5 py-2.5 text-sm font-medium text-foreground hover:border-primary/45 hover:bg-elevated"
+                className="press flex min-h-11 items-center gap-2.5 rounded-xl border border-border bg-secondary/70 px-3.5 py-2.5 text-sm font-medium text-foreground hover:border-primary/45 hover:bg-elevated"
               >
                 <Icon className="h-4 w-4 shrink-0 text-primary" />
                 <span className="truncate">{t(label)}</span>
